@@ -30,7 +30,15 @@ DATA_PATH = None  # e.g. Path("prompts_training.jsonl") -- or None to use HF `da
 # Which experiments to keep. Leave as None on your FIRST run -- the script
 # will print every available experiment name + participant count so you can
 # choose. Then paste your chosen names in here and re-run.
-SELECTED_EXPERIMENTS = None  # e.g. ["badham2017deficits/exp1.csv", "some_bandit_task.csv"]
+SELECTED_EXPERIMENTS = [
+    "jansen2021dunningkruger/exp1.csv",
+    "peterson2021using/exp1.csv",
+    "wulff2018description/exp1.csv",
+    "wulff2018sampling/exp1.csv",
+    "frey2017risk/exp1.csv",
+    "frey2017cct/exp1.csv",
+    "ruggeri2022globalizability/exp1.csv",
+]
 
 OUTPUT_DIR = Path("output")
 TRAIN_FRAC, VAL_FRAC = 0.8, 0.1  # test = the remainder (0.1)
@@ -121,24 +129,34 @@ def parse_transcript(text: str):
 def build_trial_table(df):
     """STEP 3 + STEP 4: parse every row, and add the derived fields
     (options, previous_action, previous_outcome, current_decision)."""
-    records = []
+
+    # Single pass: parse every session once, keep instruction + trials.
+    parsed_sessions = []  # list of (experiment, participant, instruction, trials)
     for row in df.itertuples(index=False):
         instruction, trials = parse_transcript(row.text)
-        if not trials:
-            continue
+        if trials:
+            parsed_sessions.append((row.experiment, row.participant, instruction, trials))
 
-        # options: the set of distinct actions this participant used in
-        # this experiment (a reasonable proxy for the available action
-        # space in fixed-arm tasks like bandits; refine per-experiment
-        # later if you add tasks with per-trial option sets).
-        options = sorted({t["action"] for t in trials})
+    # options: the set of distinct actions seen ACROSS THE WHOLE EXPERIMENT
+    # (every participant, every trial) -- reflecting what actions this task
+    # allows, as a property of the experiment's design. We deliberately do
+    # NOT derive options from a single participant's own future trials,
+    # since that would leak future information backward into earlier ones.
+    experiment_options = {}
+    for experiment, _, _, trials in parsed_sessions:
+        bucket = experiment_options.setdefault(experiment, set())
+        bucket.update(t["action"] for t in trials)
+    experiment_options = {k: sorted(v) for k, v in experiment_options.items()}
 
+    records = []
+    for experiment, participant, instruction, trials in parsed_sessions:
+        options = experiment_options[experiment]
         prev_action, prev_outcome = None, None
         for t in trials:
             records.append(
                 {
-                    "experiment": row.experiment,
-                    "participant": row.participant,
+                    "experiment": experiment,
+                    "participant": participant,
                     "trial_index": t["trial_index"],
                     "instruction": instruction,
                     "state": t["state"],
