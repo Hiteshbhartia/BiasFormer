@@ -167,7 +167,9 @@ are on different scales:
 | Anchoring | 0.05 | 0.20 | 0.40 | 0.60 | Epley & Gilovich (2006) |
 | Framing | 0.05 | 0.15 | 0.30 | 0.50 | Kühberger (1998) meta-analysis |
 | Confirmation | 0.05 | 0.15 | 0.30 | 0.50 | Nickerson (1998) |
-| Overconfidence | 0.00 | 0.10 | 0.20 | 0.35 | Lichtenstein et al. (1982) |
+| Overconfidence | 1e-6 * | 0.10 | 0.20 | 0.35 | Lichtenstein et al. (1982) |
+
+\* Overconfidence `t1 = 1e-6` (not 0.0) so that an exact gap of 0.0 (perfectly calibrated) maps to intensity 0. Without the epsilon, the boundary condition `value < t1` would be false at 0.0, causing a calibrated participant to be assigned intensity 1 (weak overconfidence). See `OVERCONFIDENCE_THRESHOLDS` in `biasformer/bias_intensity.py`.
 
 Intensities are stored as float (not int) to support `NaN` for unassessable targets.
 

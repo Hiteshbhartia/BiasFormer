@@ -88,9 +88,9 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--data-source",
-        choices=["synthetic", "real"],
+        choices=["synthetic", "real", "unknown"],
         default="unknown",
-        help="Type of data being evaluated.",
+        help="Type of data being evaluated (affects report wording).",
     )
     parser.add_argument(
         "--output-dir",
