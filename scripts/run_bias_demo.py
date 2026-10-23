@@ -90,8 +90,13 @@ def step2_apply_labels(df: pd.DataFrame) -> pd.DataFrame:
     logger.info("STEP 2: Applying bias labels...")
     labeled = label_all_experiments(df)
 
-    # Add raw measurements for intensity
-    from scripts.build_bias_labels import _add_raw_measurements, MEASUREMENT_COL_DEFAULTS
+    # Add raw measurements for intensity.
+    # build_bias_labels is reachable because the script's parent directory
+    # (project root) is on sys.path; scripts/ is a namespace package from
+    # the root, so both import styles work.  We use the flat form here to
+    # avoid coupling to any particular package layout.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # ensure scripts/ is on path
+    from build_bias_labels import _add_raw_measurements, MEASUREMENT_COL_DEFAULTS
     labeled = _add_raw_measurements(labeled)
     labeled = add_intensity_columns(labeled, measurement_cols=MEASUREMENT_COL_DEFAULTS)
 
