@@ -1,0 +1,42 @@
+experiment,participant,trial_index,instruction,state,previous_action,previous_outcome,current_decision,outcome,anchor_value,neutral_value,decision_value,frame_condition,risky_choice,evidence_direction,evidence_strength,prior_belief,belief_update,stated_confidence,correct,SYNTHETIC_NOTE
+synthetic/anchoring_demo,p001,0,Estimate the price of a used car.,Anchor=35000,,,high,Price was 28000.,35000.0,20000.0,28000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p001,1,Estimate the price of a used car.,Anchor=35000,high,Price was 28000.,high,Price was 27000.,35000.0,20000.0,27000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p001,2,Estimate the price of a used car.,Anchor=35000,high,Price was 27000.,high,Price was 26000.,35000.0,20000.0,26000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p002,0,Estimate the price of a used car.,No anchor.,,,low,Price was 20000.,,,20000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p002,1,Estimate the price of a used car.,No anchor.,low,Price was 20000.,low,Price was 19500.,,,19500.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p002,2,Estimate the price of a used car.,No anchor.,low,Price was 19500.,low,Price was 20000.,,,20000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p003,0,Estimate the price of a used car.,Anchor=5000,,,low,Price was 8000.,5000.0,20000.0,8000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p003,1,Estimate the price of a used car.,Anchor=5000,low,Price was 8000.,low,Price was 9000.,5000.0,20000.0,9000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/anchoring_demo,p003,2,Estimate the price of a used car.,Anchor=5000,low,Price was 9000.,low,Price was 10000.,5000.0,20000.0,10000.0,,,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p010,0,Choose safe or risky option.,gain frame.,,,safe,won,,,,gain,0.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p010,1,Choose safe or risky option.,gain frame.,safe,won,safe,won,,,,gain,0.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p010,2,Choose safe or risky option.,gain frame.,safe,won,safe,won,,,,gain,0.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p011,0,Choose safe or risky option.,gain frame.,,,risky,won,,,,gain,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p011,1,Choose safe or risky option.,gain frame.,risky,won,safe,won,,,,gain,0.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p011,2,Choose safe or risky option.,gain frame.,safe,won,safe,won,,,,gain,0.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p012,0,Choose safe or risky option.,loss frame.,,,risky,lost,,,,loss,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p012,1,Choose safe or risky option.,loss frame.,risky,lost,risky,lost,,,,loss,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p012,2,Choose safe or risky option.,loss frame.,risky,lost,risky,lost,,,,loss,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p013,0,Choose safe or risky option.,loss frame.,,,risky,lost,,,,loss,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p013,1,Choose safe or risky option.,loss frame.,risky,lost,risky,lost,,,,loss,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/framing_demo,p013,2,Choose safe or risky option.,loss frame.,risky,lost,risky,lost,,,,loss,1.0,,,,,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p020,0,Update your belief based on evidence.,Evidence is supporting.,,,update_toward,Belief updated.,,,,,,supporting,0.8,0.7,0.4,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p020,1,Update your belief based on evidence.,Evidence is contradicting.,update_toward,Belief updated.,maintain,Belief updated.,,,,,,contradicting,0.3,0.7,0.05,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p020,2,Update your belief based on evidence.,Evidence is supporting.,maintain,Belief updated.,update_toward,Belief updated.,,,,,,supporting,0.7,0.75,0.35,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p020,3,Update your belief based on evidence.,Evidence is contradicting.,update_toward,Belief updated.,maintain,Belief updated.,,,,,,contradicting,0.8,0.75,0.02,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p021,0,Update your belief based on evidence.,Evidence is supporting.,,,update_toward,Belief updated.,,,,,,supporting,0.9,0.5,0.5,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p021,1,Update your belief based on evidence.,Evidence is contradicting.,update_toward,Belief updated.,update_toward,Belief updated.,,,,,,contradicting,0.9,0.5,0.45,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p021,2,Update your belief based on evidence.,Evidence is supporting.,update_toward,Belief updated.,update_toward,Belief updated.,,,,,,supporting,0.5,0.55,0.3,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/confirmation_demo,p021,3,Update your belief based on evidence.,Evidence is contradicting.,update_toward,Belief updated.,update_toward,Belief updated.,,,,,,contradicting,0.5,0.55,0.28,,,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p030,0,Answer and rate your confidence.,Question presented.,,,Canberra,Correct.,,,,,,,,,,0.9,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p030,1,Answer and rate your confidence.,Question presented.,Canberra,Correct.,Jupiter,Correct.,,,,,,,,,,0.95,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p030,2,Answer and rate your confidence.,Question presented.,Jupiter,Correct.,1945,Correct.,,,,,,,,,,0.8,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p031,0,Answer and rate your confidence.,Question presented.,,,212F,Correct.,,,,,,,,,,0.99,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p031,1,Answer and rate your confidence.,Question presented.,212F,Correct.,Shakespeare,Correct.,,,,,,,,,,0.99,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p031,2,Answer and rate your confidence.,Question presented.,Shakespeare,Correct.,6,Correct.,,,,,,,,,,0.99,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p032,0,Answer and rate your confidence.,Question presented.,,,Au,Correct.,,,,,,,,,,0.6,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p032,1,Answer and rate your confidence.,Question presented.,Au,Correct.,1889,Correct.,,,,,,,,,,0.4,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p032,2,Answer and rate your confidence.,Question presented.,1889,Correct.,Nile,Correct.,,,,,,,,,,0.5,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p033,0,Answer and rate your confidence.,Question presented.,,,300000 km per s,Correct.,,,,,,,,,,0.7,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p033,1,Answer and rate your confidence.,Question presented.,300000 km per s,Correct.,Hydrogen,Correct.,,,,,,,,,,0.95,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL
+synthetic/overconfidence_demo,p033,2,Answer and rate your confidence.,Question presented.,Hydrogen,Correct.,Asia,Correct.,,,,,,,,,,0.85,1.0,SYNTHETIC_DEMONSTRATION_DATA_NOT_REAL

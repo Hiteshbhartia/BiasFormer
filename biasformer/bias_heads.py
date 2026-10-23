@@ -1,0 +1,427 @@
+"""
+biasformer.bias_heads
+=====================
+PyTorch prediction heads for cognitive-bias classification and intensity
+estimation.
+
+Architecture
+------------
+Both heads accept a pooled encoder representation (e.g., the [CLS] token
+from ModernBERT or an averaged sequence representation).
+
+BiasClassificationHead:
+    Linear(hidden_dim → n_biases)   →  sigmoid(logits) → multi-label probs
+    Loss: BCEWithLogitsLoss (masked)
+
+BiasIntensityHead:
+    Linear(hidden_dim → n_biases * n_thresholds)  →  reshaped ordinal logits
+    OR
+    Linear(hidden_dim → n_biases)  →  regression scores
+    Loss: MaskedOrdinalLoss (default) or MaskedMSELoss/MaskedMAELoss
+
+BiasHead (combined):
+    Shares the same hidden representation; produces classification and
+    intensity outputs in a single forward pass.
+
+Integration with Person 2 (ModernBERT encoder)
+----------------------------------------------
+Connect via the shared encoder representation:
+
+    from biasformer.bias_heads import BiasHead
+
+    # encoder: any model that returns (batch, seq_len, hidden_dim) or
+    #           (batch, hidden_dim) for pooled
+    bias_head = BiasHead(hidden_dim=encoder.config.hidden_size)
+
+    # During training:
+    hidden = encoder(input_ids, attention_mask)  # (batch, hidden_dim)
+    outputs = bias_head(hidden)
+    losses = bias_head.compute_loss(outputs, targets)
+
+PyTorch dependency
+------------------
+    pip install torch
+
+See https://pytorch.org/get-started/locally/ for platform-specific wheels.
+"""
+
+from __future__ import annotations
+
+try:
+    import torch
+    import torch.nn as nn
+except ImportError as exc:  # pragma: no cover
+    raise ImportError(
+        "biasformer.bias_heads requires PyTorch.\n"
+        "Install it with: pip install torch"
+    ) from exc
+
+import logging
+from typing import NamedTuple
+
+from biasformer.bias_losses import (
+    BiasLoss,
+    MaskedBCEWithLogitsLoss,
+    MaskedMAELoss,
+    MaskedMSELoss,
+    MaskedOrdinalLoss,
+)
+
+logger = logging.getLogger(__name__)
+
+N_BIASES = 4          # anchoring, framing, confirmation, overconfidence
+N_INTENSITY_CLASSES = 5   # 0–4 ordinal scale
+N_THRESHOLDS = N_INTENSITY_CLASSES - 1  # 4 cumulative thresholds
+
+BIAS_NAMES = ["anchoring", "framing", "confirmation", "overconfidence"]
+
+
+# ---------------------------------------------------------------------------
+# Output container
+# ---------------------------------------------------------------------------
+
+
+class BiasHeadOutput(NamedTuple):
+    """Structured output from BiasHead.forward().
+
+    Fields
+    ------
+    cls_logits   : (batch, n_biases) – raw classification logits
+    cls_probs    : (batch, n_biases) – sigmoid probabilities
+    int_logits   : (batch, n_biases, n_thresholds) or (batch, n_biases)
+                   depending on intensity_mode
+    int_preds    : (batch, n_biases) – ordinal class predictions (long)
+                   or regression scores (float)
+    """
+    cls_logits: "torch.Tensor"
+    cls_probs:  "torch.Tensor"
+    int_logits: "torch.Tensor"
+    int_preds:  "torch.Tensor"
+
+
+# ---------------------------------------------------------------------------
+# Classification head
+# ---------------------------------------------------------------------------
+
+
+class BiasClassificationHead(nn.Module):
+    """Multi-label binary classifier for the four cognitive biases.
+
+    Parameters
+    ----------
+    hidden_dim:
+        Dimensionality of the encoder's pooled representation.
+    n_biases:
+        Number of bias labels (default 4).
+    dropout:
+        Dropout rate applied to the input representation before the linear
+        layer.  Set to 0.0 to disable.
+
+    Forward input
+    -------------
+    hidden : (batch, hidden_dim) – pooled encoder representation
+
+    Forward output
+    --------------
+    logits : (batch, n_biases)
+    probs  : (batch, n_biases)
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int,
+        n_biases: int = N_BIASES,
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        self.dropout = nn.Dropout(p=dropout)
+        self.linear = nn.Linear(hidden_dim, n_biases)
+        self.n_biases = n_biases
+        self._init_weights()
+
+    def _init_weights(self) -> None:
+        nn.init.xavier_uniform_(self.linear.weight)
+        nn.init.zeros_(self.linear.bias)
+
+    def forward(self, hidden: "torch.Tensor") -> tuple["torch.Tensor", "torch.Tensor"]:
+        """
+        Returns
+        -------
+        logits : (batch, n_biases)
+        probs  : (batch, n_biases) – sigmoid(logits)
+        """
+        x = self.dropout(hidden)
+        logits = self.linear(x)
+        probs = torch.sigmoid(logits)
+        return logits, probs
+
+
+# ---------------------------------------------------------------------------
+# Intensity head
+# ---------------------------------------------------------------------------
+
+
+class BiasIntensityHead(nn.Module):
+    """Per-bias intensity prediction head.
+
+    Supports two modes:
+
+    'ordinal' (default):
+        Outputs (batch, n_biases, n_thresholds) cumulative logits for use
+        with MaskedOrdinalLoss.  The predicted class is derived as:
+            pred = (sigmoid(logits) > 0.5).sum(dim=-1)
+        which gives the number of crossed thresholds.
+
+    'regression':
+        Outputs (batch, n_biases) continuous scores.  Predicted ordinal class
+        is obtained by clamping + rounding.
+
+    Parameters
+    ----------
+    hidden_dim:
+        Encoder hidden dimension.
+    n_biases:
+        Number of bias labels (default 4).
+    n_classes:
+        Number of ordinal intensity levels (default 5 for 0–4).
+    mode:
+        'ordinal' or 'regression'.
+    dropout:
+        Dropout rate.
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int,
+        n_biases: int = N_BIASES,
+        n_classes: int = N_INTENSITY_CLASSES,
+        mode: str = "ordinal",
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        if mode not in {"ordinal", "regression"}:
+            raise ValueError(f"mode must be 'ordinal' or 'regression'; got {mode!r}")
+
+        self.n_biases = n_biases
+        self.n_classes = n_classes
+        self.n_thresholds = n_classes - 1
+        self.mode = mode
+
+        self.dropout = nn.Dropout(p=dropout)
+        out_features = n_biases * self.n_thresholds if mode == "ordinal" else n_biases
+        self.linear = nn.Linear(hidden_dim, out_features)
+        self._init_weights()
+
+    def _init_weights(self) -> None:
+        nn.init.xavier_uniform_(self.linear.weight)
+        nn.init.zeros_(self.linear.bias)
+        if self.mode == "ordinal":
+            # Initialize cumulative thresholds with slight negative values so
+            # early thresholds are crossed more easily (reasonable prior)
+            offset = torch.linspace(-1.0, 1.0, self.n_thresholds)
+            with torch.no_grad():
+                for i in range(self.n_biases):
+                    start = i * self.n_thresholds
+                    self.linear.bias[start : start + self.n_thresholds] = offset
+
+    def forward(self, hidden: "torch.Tensor") -> tuple["torch.Tensor", "torch.Tensor"]:
+        """
+        Returns
+        -------
+        logits : (batch, n_biases, n_thresholds) if ordinal
+                 (batch, n_biases)                if regression
+        preds  : (batch, n_biases) long (ordinal class) or float (regression)
+        """
+        x = self.dropout(hidden)
+        raw = self.linear(x)
+
+        if self.mode == "ordinal":
+            batch = raw.shape[0]
+            logits = raw.view(batch, self.n_biases, self.n_thresholds)
+            # Predicted class = number of thresholds exceeded
+            preds = (torch.sigmoid(logits) > 0.5).sum(dim=-1).long()
+        else:
+            logits = raw  # (batch, n_biases)
+            # Clamp regression output to valid ordinal range
+            preds = torch.clamp(raw, 0, self.n_classes - 1)
+
+        return logits, preds
+
+
+# ---------------------------------------------------------------------------
+# Combined bias head
+# ---------------------------------------------------------------------------
+
+
+class BiasHead(nn.Module):
+    """Combined bias classification + intensity head.
+
+    This is the primary interface for integration with the shared encoder.
+
+    Parameters
+    ----------
+    hidden_dim:
+        Encoder hidden dimension (e.g., 768 for ModernBERT-base).
+    n_biases:
+        Number of bias labels (default 4).
+    n_intensity_classes:
+        Number of ordinal intensity levels (default 5 for 0–4 scale).
+    intensity_mode:
+        'ordinal' or 'regression'.
+    cls_dropout, int_dropout:
+        Dropout rates for each sub-head.
+    classification_weight, intensity_weight:
+        Loss weighting.
+    intensity_loss_type:
+        'ordinal', 'mse', or 'mae'.
+    pos_weight:
+        Optional class-weight tensor for classification imbalance.
+
+    Example
+    -------
+        # Integration with Person 2's encoder:
+        head = BiasHead(hidden_dim=768)
+        head.train()
+
+        # hidden: pooled encoder output (batch, 768)
+        outputs = head(hidden)
+
+        # Compute loss
+        targets = {
+            'cls_targets': cls_tensor,    # (batch, 4) float 0/1/NaN
+            'cls_mask': cls_mask,         # (batch, 4) bool
+            'int_targets': int_tensor,    # (batch, 4) long or float
+            'int_mask': int_mask,         # (batch, 4) bool
+        }
+        losses = head.compute_loss(outputs, targets)
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int,
+        n_biases: int = N_BIASES,
+        n_intensity_classes: int = N_INTENSITY_CLASSES,
+        intensity_mode: str = "ordinal",
+        cls_dropout: float = 0.1,
+        int_dropout: float = 0.1,
+        classification_weight: float = 1.0,
+        intensity_weight: float = 0.5,
+        intensity_loss_type: str = "ordinal",
+        pos_weight: "torch.Tensor | None" = None,
+    ) -> None:
+        super().__init__()
+        self.n_biases = n_biases
+        self.n_intensity_classes = n_intensity_classes
+        self.intensity_mode = intensity_mode
+        self.bias_names = BIAS_NAMES[:n_biases]
+
+        self.cls_head = BiasClassificationHead(
+            hidden_dim=hidden_dim,
+            n_biases=n_biases,
+            dropout=cls_dropout,
+        )
+        self.int_head = BiasIntensityHead(
+            hidden_dim=hidden_dim,
+            n_biases=n_biases,
+            n_classes=n_intensity_classes,
+            mode=intensity_mode,
+            dropout=int_dropout,
+        )
+        self.loss_fn = BiasLoss(
+            classification_weight=classification_weight,
+            intensity_weight=intensity_weight,
+            intensity_loss_type=intensity_loss_type,
+            n_intensity_classes=n_intensity_classes,
+            pos_weight=pos_weight,
+        )
+
+    def forward(self, hidden: "torch.Tensor") -> BiasHeadOutput:
+        """
+        Parameters
+        ----------
+        hidden : (batch, hidden_dim) – pooled encoder representation
+
+        Returns
+        -------
+        BiasHeadOutput namedtuple with:
+            cls_logits, cls_probs, int_logits, int_preds
+        """
+        cls_logits, cls_probs = self.cls_head(hidden)
+        int_logits, int_preds = self.int_head(hidden)
+        return BiasHeadOutput(
+            cls_logits=cls_logits,
+            cls_probs=cls_probs,
+            int_logits=int_logits,
+            int_preds=int_preds,
+        )
+
+    def compute_loss(
+        self,
+        outputs: BiasHeadOutput,
+        targets: dict[str, "torch.Tensor"],
+    ) -> dict[str, "torch.Tensor"]:
+        """Compute masked classification + intensity loss.
+
+        Parameters
+        ----------
+        outputs:
+            BiasHeadOutput from self.forward().
+        targets:
+            Dict with keys:
+                'cls_targets' : (batch, n_biases) float 0/1
+                'cls_mask'    : (batch, n_biases) bool
+                'int_targets' : (batch, n_biases) long or float
+                'int_mask'    : (batch, n_biases) bool
+
+        Returns
+        -------
+        dict with 'cls_loss', 'int_loss', 'total_loss'.
+        """
+        return self.loss_fn(
+            cls_logits=outputs.cls_logits,
+            cls_targets=targets["cls_targets"],
+            cls_mask=targets["cls_mask"],
+            int_logits=outputs.int_logits,
+            int_targets=targets["int_targets"],
+            int_mask=targets["int_mask"],
+        )
+
+    def predict(
+        self,
+        hidden: "torch.Tensor",
+        threshold: float = 0.5,
+    ) -> dict[str, "torch.Tensor"]:
+        """Inference-mode prediction returning a structured dictionary.
+
+        Parameters
+        ----------
+        hidden:
+            (batch, hidden_dim) pooled encoder representation.
+        threshold:
+            Decision threshold for converting classification probabilities
+            to binary predictions (default 0.5).
+
+        Returns
+        -------
+        dict with keys:
+            'cls_probs'    : (batch, n_biases) – bias probabilities
+            'cls_preds'    : (batch, n_biases) – binary predictions (0/1)
+            'int_preds'    : (batch, n_biases) – ordinal intensity predictions
+            'bias_names'   : list[str]
+        """
+        self.eval()
+        with torch.no_grad():
+            outputs = self.forward(hidden)
+        return {
+            "cls_probs":  outputs.cls_probs,
+            "cls_preds":  (outputs.cls_probs >= threshold).long(),
+            "int_preds":  outputs.int_preds,
+            "bias_names": self.bias_names,
+        }
+
+    def extra_repr(self) -> str:
+        return (
+            f"n_biases={self.n_biases}, "
+            f"n_intensity_classes={self.n_intensity_classes}, "
+            f"intensity_mode={self.intensity_mode!r}"
+        )
