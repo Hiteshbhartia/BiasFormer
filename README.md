@@ -538,4 +538,4 @@ separate studies rather than a shared participant pool.
 ## License
 
 This project is intended for research and academic use as part of the
-BiasFormer pipeline work.
+BiasFormer pipeline works fine after this
