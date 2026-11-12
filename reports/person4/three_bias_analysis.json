@@ -1,0 +1,284 @@
+{
+  "data_source": "real",
+  "psych101_file": "prompts_training.jsonl",
+  "confirmation": {
+    "experiments": [
+      "garcia2023experiential/exp1.csv",
+      "garcia2023experiential/exp2.csv",
+      "garcia2023experiential/exp3.csv",
+      "garcia2023experiential/exp4.csv",
+      "plonsky2018when/exp1.csv"
+    ],
+    "n_participants": 562,
+    "n_assessable": 462,
+    "by_experiment": {
+      "garcia2023experiential/exp1.csv": {
+        "n": 87,
+        "assessable": 60,
+        "positive": 55,
+        "negative": 5,
+        "median_feedback_trials": 120.0,
+        "intensity_counts": {
+          "0": 5,
+          "1": 3,
+          "2": 5,
+          "3": 13,
+          "4": 34
+        }
+      },
+      "garcia2023experiential/exp2.csv": {
+        "n": 87,
+        "assessable": 73,
+        "positive": 56,
+        "negative": 17,
+        "median_feedback_trials": 120.0,
+        "intensity_counts": {
+          "0": 17,
+          "1": 6,
+          "2": 14,
+          "3": 18,
+          "4": 18
+        }
+      },
+      "garcia2023experiential/exp3.csv": {
+        "n": 86,
+        "assessable": 79,
+        "positive": 71,
+        "negative": 8,
+        "median_feedback_trials": 120.0,
+        "intensity_counts": {
+          "0": 8,
+          "1": 3,
+          "2": 18,
+          "3": 27,
+          "4": 23
+        }
+      },
+      "garcia2023experiential/exp4.csv": {
+        "n": 86,
+        "assessable": 71,
+        "positive": 58,
+        "negative": 13,
+        "median_feedback_trials": 120.0,
+        "intensity_counts": {
+          "0": 13,
+          "1": 1,
+          "2": 8,
+          "3": 25,
+          "4": 24
+        }
+      },
+      "plonsky2018when/exp1.csv": {
+        "n": 216,
+        "assessable": 179,
+        "positive": 158,
+        "negative": 21,
+        "median_feedback_trials": 600.0,
+        "intensity_counts": {
+          "0": 21,
+          "1": 4,
+          "2": 10,
+          "3": 36,
+          "4": 108
+        }
+      }
+    },
+    "median_params_assessable": {
+      "alpha_con": 0.2329391724281747,
+      "alpha_dis": 0.06506536375815533,
+      "beta": 2.129192356783353,
+      "kappa": 0.43846906600184443,
+      "asymmetry": 0.5439345341001123
+    },
+    "share_alpha_at_bound": {
+      "alpha_dis_lt_0.01": 0.21645021645021645,
+      "alpha_con_lt_0.01": 0.004329004329004329,
+      "beta_gt_29": 0.0
+    },
+    "confirmation_vs_positivity_4alpha": {
+      "n": 462,
+      "factual_pos_minus_neg": {
+        "median": 0.0852416677140628,
+        "share_positive": 0.6991341991341992,
+        "wilcoxon_p": 7.50614470741941e-14
+      },
+      "counterfactual_neg_minus_pos": {
+        "median": 0.1656930599135804,
+        "share_positive": 0.7792207792207793,
+        "wilcoxon_p": 1.6154944723552953e-41
+      },
+      "pattern": "confirmation (both asymmetries in confirmatory direction)"
+    },
+    "confirmation_vs_positivity_4alpha_by_family": {
+      "cpc18": {
+        "n": 179,
+        "factual_pos_minus_neg": {
+          "median": 0.07460588996493547,
+          "share_positive": 0.8044692737430168,
+          "wilcoxon_p": 8.226955445583221e-11
+        },
+        "counterfactual_neg_minus_pos": {
+          "median": 0.23940089943082615,
+          "share_positive": 0.888268156424581,
+          "wilcoxon_p": 2.475399326076269e-22
+        },
+        "pattern": "confirmation (both asymmetries in confirmatory direction)"
+      },
+      "garcia2023": {
+        "n": 283,
+        "factual_pos_minus_neg": {
+          "median": 0.11128486759169487,
+          "share_positive": 0.6325088339222615,
+          "wilcoxon_p": 1.2001287370433734e-08
+        },
+        "counterfactual_neg_minus_pos": {
+          "median": 0.1128218653993251,
+          "share_positive": 0.7102473498233216,
+          "wilcoxon_p": 3.258976372167799e-19
+        },
+        "pattern": "confirmation (both asymmetries in confirmatory direction)"
+      }
+    },
+    "parameter_recovery": {
+      "n_simulated": 462,
+      "n_recovered_learning_detected": 441,
+      "asymmetry_pearson_r": 0.7632765035814293,
+      "asymmetry_spearman_r": 0.754741540839,
+      "label_agreement": 0.8939393939393939,
+      "intensity_exact_agreement": 0.6082251082251082,
+      "by_family": {
+        "garcia2023": {
+          "n": 283,
+          "asymmetry_pearson_r": 0.6948805517435528,
+          "label_agreement": 0.8657243816254417
+        },
+        "cpc18": {
+          "n": 179,
+          "asymmetry_pearson_r": 0.8439560000637406,
+          "label_agreement": 0.9385474860335196
+        }
+      }
+    }
+  },
+  "anchoring": {
+    "experiments": [
+      "zhu2020bayesian/exp1.csv",
+      "zhu2020bayesian/exp2.csv"
+    ],
+    "n_participants": 128,
+    "n_responses": 19740,
+    "n_unrelated_lag1_transitions": 10659,
+    "distinct_opening_sequences": {
+      "zhu2020bayesian/exp1.csv": 26,
+      "zhu2020bayesian/exp2.csv": 43
+    },
+    "population_effect": {
+      "lag1_slope": 0.03477978515058678,
+      "lag1_n": 10659,
+      "lag1_ci95": [
+        0.016915758192964144,
+        0.05104339817668056
+      ],
+      "lag2_placebo_slope": 0.020247571947599623,
+      "lag2_n": 10613,
+      "lag2_ci95": [
+        -0.00020528907139937238,
+        0.04159786205763099
+      ],
+      "lag1_minus_lag2": 0.014532213202987157,
+      "lag1_minus_lag2_ci95": [
+        -0.0126818402334681,
+        0.04257867064236913
+      ],
+      "bootstrap_p_lag1_le_lag2": 0.156,
+      "bootstrap": "1000 participant-level resamples",
+      "scale": "fraction of the distance to the previous response (0 = none, 1 = full assimilation)"
+    },
+    "participant_reliability": {
+      "n": 127,
+      "split_half_r": -0.021514338846383114,
+      "spearman_brown": -0.04397476570278628,
+      "individual_labels_released": false,
+      "release_threshold": 0.5
+    },
+    "participant_slope_lag1": {
+      "median": 0.02952045620886402,
+      "share_positive": 0.609375
+    }
+  },
+  "framing": {
+    "instruction_frame_word_hits": {
+      "cox2017information/exp1.csv": 38,
+      "frey2017cct/exp1.csv": 1368
+    },
+    "ruggeri2022": {
+      "responses_by_item_verb": {
+        "receiving": {
+          "n_responses": 91587,
+          "share_first": 0.6611527836920087
+        },
+        "paying": {
+          "n_responses": 32482,
+          "share_first": 0.7201834862385321
+        },
+        "wait": {
+          "n_responses": 6230,
+          "share_first": 0.0
+        },
+        "receive": {
+          "n_responses": 7079,
+          "share_first": 0.0
+        },
+        "reduce": {
+          "n_responses": 4858,
+          "share_first": 1.0
+        }
+      },
+      "interpretation": "items worded 'wait'/'receive'/'reduce' have 0% or 100% first-option responses (deterministic) - not free choices; 'paying' vs 'receiving' items differ in outcome sign (gain vs loss), not in description of an equivalent outcome"
+    },
+    "collsioo2023": {
+      "by_experiment": {
+        "collsi\u00f6\u00f62023MCPL/exp1.csv": {
+          "n": 70,
+          "verbal_format": 35,
+          "numeric_format": 35
+        },
+        "collsi\u00f6\u00f62023MCPL/exp2.csv": {
+          "n": 74,
+          "verbal_format": 39,
+          "numeric_format": 35
+        },
+        "collsi\u00f6\u00f62023MCPL/exp3.csv": {
+          "n": 88,
+          "verbal_format": 41,
+          "numeric_format": 47
+        }
+      },
+      "interpretation": "randomised numeric vs verbal presentation of the same cue/criterion values: an equivalent-information FORMAT manipulation, not a gain/loss or valence frame, and the task has no risky choice; not used as framing"
+    },
+    "decision": "unsupported at individual and population level: no equivalent-outcome frame manipulation"
+  },
+  "observation_table": {
+    "n_rows": 694,
+    "by_bias": {
+      "anchoring": {
+        "rows": 128,
+        "assessable": 0,
+        "positive": 0,
+        "negative": 0
+      },
+      "confirmation": {
+        "rows": 562,
+        "assessable": 462,
+        "positive": 398,
+        "negative": 64
+      },
+      "framing": {
+        "rows": 4,
+        "assessable": 0,
+        "positive": 0,
+        "negative": 0
+      }
+    }
+  }
+}

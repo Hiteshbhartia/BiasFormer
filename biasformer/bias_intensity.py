@@ -187,7 +187,10 @@ def framing_effect_to_intensity(effect: float | None) -> float:
 
 
 def confirmation_asymmetry_to_intensity(asymmetry: float | None) -> float:
-    """Convert evidence-use asymmetry to ordinal intensity.
+    """Convert synthetic evidence-update asymmetry to ordinal intensity.
+
+    For real complete-feedback learning use
+    ``confirmation_learning_asymmetry_to_intensity`` instead.
 
     Confirmation bias is present when asymmetry > 0 (more updating on
     supporting evidence). We use the raw (signed) value; negative values
@@ -201,6 +204,13 @@ def confirmation_asymmetry_to_intensity(asymmetry: float | None) -> float:
     # Only positive asymmetry counts; clamp negatives to 0
     a = max(0.0, float(asymmetry))
     return continuous_to_ordinal(a, CONFIRMATION_THRESHOLDS)
+
+
+def confirmation_learning_asymmetry_to_intensity(asymmetry: float | None) -> float:
+    """Real learning-rate ratio A; never use evidence-update cut points."""
+    if asymmetry is None or not np.isfinite(asymmetry):
+        return float("nan")
+    return continuous_to_ordinal(max(0.0, float(asymmetry)), CONFIRMATION_LEARNING_THRESHOLDS)
 
 
 def overconfidence_gap_to_intensity(gap: float | None) -> float:
@@ -227,6 +237,11 @@ BIAS_INTENSITY_MAP: dict[str, tuple[Any, tuple]] = {
     "framing":       (framing_effect_to_intensity,        FRAMING_THRESHOLDS),
     "confirmation":  (confirmation_asymmetry_to_intensity, CONFIRMATION_THRESHOLDS),
     "overconfidence": (overconfidence_gap_to_intensity,    OVERCONFIDENCE_THRESHOLDS),
+}
+
+# Explicit real-data mapping; BIAS_INTENSITY_MAP remains the synthetic demo API.
+REAL_BIAS_INTENSITY_MAP: dict[str, tuple[Any, tuple]] = {
+    "confirmation": (confirmation_learning_asymmetry_to_intensity, CONFIRMATION_LEARNING_THRESHOLDS),
 }
 
 
@@ -346,13 +361,17 @@ def add_intensity_from_dict(
     return out
 
 
-def get_threshold_documentation() -> pd.DataFrame:
+def get_threshold_documentation(source: str = "synthetic") -> pd.DataFrame:
     """Return a DataFrame documenting all intensity thresholds.
 
-    Useful for including in reports and papers.
+    ``source="real"`` documents real learning-rate mappings. The default
+    preserves the synthetic demo's evidence-update measurement.
     """
     rows = []
-    for bias_name, (_, thresholds) in BIAS_INTENSITY_MAP.items():
+    if source not in ("synthetic", "real"):
+        raise ValueError("source must be 'synthetic' or 'real'")
+    mapping = REAL_BIAS_INTENSITY_MAP if source == "real" else BIAS_INTENSITY_MAP
+    for bias_name, (_, thresholds) in mapping.items():
         t1, t2, t3, t4 = thresholds
         rows.extend([
             {"bias": bias_name, "intensity": 0, "label": "None",
@@ -366,4 +385,4 @@ def get_threshold_documentation() -> pd.DataFrame:
             {"bias": bias_name, "intensity": 4, "label": "Very strong",
              "condition": f"value ≥ {t4}"},
         ])
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows).assign(intensity_source=source)

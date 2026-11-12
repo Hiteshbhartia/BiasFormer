@@ -16,12 +16,12 @@ This report supersedes `person4_implementation_report.md` (commit
 
 | Area | Before | Gap found | Now |
 |---|---|---|---|
-| Biases with real labels | overconfidence | Only 1 of 4; no search beyond the original four | **3**: overconfidence, optimism, conjunction fallacy; plus recency at population level |
+| Biases with real labels | overconfidence | Only 1 of 4; no search beyond the original four | **4**: confirmation, overconfidence, optimism, conjunction fallacy; anchoring and recency at population level |
 | Candidate analysis | 4 biases audited | 15 candidates not examined | 19 rows in `bias_feasibility_matrix.csv` |
 | Heads | Number of outputs implicitly fixed at 4 by name list | Not configurable by name; checkpoints did not store the bias set | `BiasHead(bias_names=...)`, validation, `head.config()` stored in checkpoints; old checkpoints still load |
 | Intensity | Per-bias thresholds | No common meaning; no behavioural interpretation per level; thresholds duplicated | Registry with common 0–4 semantics, per-level meaning, single threshold source |
 | Training | Overconfidence only, hard-coded 4-column targets | Not bias-generic; no rule for when *not* to train | Bias-specific script with sample-size and leakage gates |
-| Tests | 190 | Nothing for new biases or configurable heads | **216** |
+| Tests | 190 (historical) | New operationalizations need regression coverage | Current run: **187 passed, 3 skipped** (PyTorch unavailable); see `registry_test_results.txt` |
 
 ## 2. What Person 4 delivers
 
@@ -29,9 +29,9 @@ This report supersedes `person4_implementation_report.md` (commit
 
 | Bias | Status | Module | Unit |
 |---|---|---|---|
-| anchoring | synthetic only | `bias_labels.label_anchoring` | trial |
+| anchoring | population only; individual labels withheld | `psych101_anchoring` | participant × query fixed effects, pooled |
 | framing | synthetic only | `bias_labels.label_framing` | participant |
-| confirmation | synthetic only | `bias_labels.label_confirmation` | participant |
+| confirmation | real labels for assessable participants; predictive training not run | `psych101_confirmation` | participant, feedback trials only |
 | overconfidence | **real** | `psych101_overconfidence` | participant |
 | optimism | **real** | `psych101_asymmetric_learning` | participant |
 | conjunction_fallacy | **real** | `psych101_conjunction` | participant |
@@ -188,7 +188,9 @@ These checks were run on the actual label table, and all passed:
 
 | Limitation | What would resolve it |
 |---|---|
-| Anchoring, framing and confirmation have no real labels | Experiments with anchor vs no-anchor conditions, equivalent gain/loss frames, or prior-belief elicitation followed by supporting/contradicting evidence (e.g. Psych-201 candidates, new data) |
+| Anchoring has population analysis but no released individual labels | Reliable repeated incidental-anchor measurements; split-half Spearman-Brown ≥ 0.5 and a validated individual mapping before release |
+| Confirmation labels are model-dependent learning asymmetries | Complete-feedback learning, assessability tests, parameter recovery and four-rate confirmation-versus-positivity checks; label generation does not establish predictive performance |
+| Framing remains unsupported | Actually equivalent gain/loss conditions; different outcome domains and numeric/verbal formats do not suffice |
 | Optimism: N = 77, model-dependent, boundary estimates (β at bound 25/65; α− ≈ 0 in 10/65) | Hierarchical or MAP fitting; more participants (e.g. Palminteri et al. 2017 complete-feedback datasets); behavioural model comparison |
 | Conjunction fallacy: mechanism unidentified; 91 % positive; N = 128 | Narrative (Linda-type) problems for the representativeness mechanism; larger samples |
 | Recency: individual reliability ≤ 0.33 | Fixed-length, experimenter-controlled sample sequences with many discordant problems per participant |
@@ -237,3 +239,131 @@ python scripts/build_expanded_bias_dataset.py      # ~6 min (RL fits + recovery)
 python scripts/train_real_bias.py                  # ~1 min
 python -m pytest tests/ -q
 ```
+
+## 8. Registry correction and current real-data analysis (12 November 2026)
+
+The latest completed outputs of `scripts/build_three_bias_dataset.py` use the local real Psych-101 transcripts (seeded defaults, 1,000 participant bootstrap resamples, parameter recovery enabled). A duplicate rerun started during this correction was stopped once those completed outputs became available. The builder generates observations and behavioural model fits; it does not train a participant-level predictive model. Anchoring and confirmation remain `training_status="not_trained"`.
+
+### Confirmation: participant labels
+
+462 of 562 participants are assessable. All other participants retain NaN label and intensity with a reason; they are not negatives.
+
+| Experiment | Candidates | Assessable | Positive | Negative | Median feedback trials |
+|---|---:|---:|---:|---:|---:|
+| garcia2023experiential/exp1.csv | 87 | 60 | 55 | 5 | 120 |
+| garcia2023experiential/exp2.csv | 87 | 73 | 56 | 17 | 120 |
+| garcia2023experiential/exp3.csv | 86 | 79 | 71 | 8 | 120 |
+| garcia2023experiential/exp4.csv | 86 | 71 | 58 | 13 | 120 |
+| plonsky2018when/exp1.csv | 216 | 179 | 158 | 21 | 600 |
+
+The measure is A = (alpha_CON - alpha_DIS)/(alpha_CON + alpha_DIS): faster learning from chosen-positive or forgone-negative prediction errors than from chosen-negative or forgone-positive errors. A separate kappa models ordinary choice perseveration. Fits use feedback trials only, MAP parameter estimation and an ML learning-versus-no-learning LR gate (p < .05); parsing must succeed and at least 40 feedback trials are required.
+
+Intensity uses learning-rate cut points `(1e-9, 0.10, 0.30, 0.60)`, with negative A clamped to zero and nonfinite A unassessable. The tiny first cut point is the implementation numerical floor. The synthetic evidence-update measure retains `(0.05, 0.15, 0.30, 0.50)` through its separate converter. `REAL_BIAS_INTENSITY_MAP["confirmation"]`, the real module and registry documentation use the learning-rate converter; `get_threshold_documentation(source="real")` makes the scale explicit. No predictive training or predictive validation is implied by fitting the behavioural label model.
+
+Parameter recovery (simulation on empirical outcome pools, not independent predictive validation):
+
+```json
+{
+  "n_simulated": 462,
+  "n_recovered_learning_detected": 441,
+  "asymmetry_pearson_r": 0.7632765035814293,
+  "asymmetry_spearman_r": 0.754741540839,
+  "label_agreement": 0.8939393939393939,
+  "intensity_exact_agreement": 0.6082251082251082,
+  "by_family": {
+    "garcia2023": {
+      "n": 283,
+      "asymmetry_pearson_r": 0.6948805517435528,
+      "label_agreement": 0.8657243816254417
+    },
+    "cpc18": {
+      "n": 179,
+      "asymmetry_pearson_r": 0.8439560000637406,
+      "label_agreement": 0.9385474860335196
+    }
+  }
+}
+```
+
+Four-rate confirmation-versus-positivity check (group level; factual positive-minus-negative and counterfactual negative-minus-positive must both be positive for the confirmatory pattern):
+
+```json
+{
+  "cpc18": {
+    "n": 179,
+    "factual_pos_minus_neg": {
+      "median": 0.07460588996493547,
+      "share_positive": 0.8044692737430168,
+      "wilcoxon_p": 8.226955445583221e-11
+    },
+    "counterfactual_neg_minus_pos": {
+      "median": 0.23940089943082615,
+      "share_positive": 0.888268156424581,
+      "wilcoxon_p": 2.475399326076269e-22
+    },
+    "pattern": "confirmation (both asymmetries in confirmatory direction)"
+  },
+  "garcia2023": {
+    "n": 283,
+    "factual_pos_minus_neg": {
+      "median": 0.11128486759169487,
+      "share_positive": 0.6325088339222615,
+      "wilcoxon_p": 1.2001287370433734e-08
+    },
+    "counterfactual_neg_minus_pos": {
+      "median": 0.1128218653993251,
+      "share_positive": 0.7102473498233216,
+      "wilcoxon_p": 3.258976372167799e-19
+    },
+    "pattern": "confirmation (both asymmetries in confirmatory direction)"
+  }
+}
+```
+
+Limitations: learning-rate labels are conditional on the RL model and priors; the LR gate detects learning, not the reliability of each asymmetry. Parameter recovery and the four-rate check limit interpretation and do not establish an independent trait or a trained classifier. The feedback-only input restriction must be preserved in any later predictive run.
+A separate parse-only audit of all 562 candidates found no Garcia parse issues and seven Plonsky participants with parse issues; all candidates had at least 40 parsed feedback trials. Parse-issue participants must remain unassessable even when the remaining parsed trial count is sufficient.
+
+### Anchoring: population analysis
+
+Zhu exp1/exp2 contribute 128 participants, 19740 responses and 10659 usable unrelated lag-1 fixed-effects transitions. The design measures incidental anchoring from preceding unrelated judgments, not classic experimenter-provided anchors. Within-participant/query fixed effects control query baseline and session position; lag 2 is a placebo.
+
+```json
+{
+  "lag1_slope": 0.03477978515058678,
+  "lag1_n": 10659,
+  "lag1_ci95": [
+    0.016915758192964144,
+    0.05104339817668056
+  ],
+  "lag2_placebo_slope": 0.020247571947599623,
+  "lag2_n": 10613,
+  "lag2_ci95": [
+    -0.00020528907139937238,
+    0.04159786205763099
+  ],
+  "lag1_minus_lag2": 0.014532213202987157,
+  "lag1_minus_lag2_ci95": [
+    -0.0126818402334681,
+    0.04257867064236913
+  ],
+  "bootstrap_p_lag1_le_lag2": 0.156,
+  "bootstrap": "1000 participant-level resamples",
+  "scale": "fraction of the distance to the previous response (0 = none, 1 = full assimilation)"
+}
+```
+
+Participant split-half reliability: {"n": 127, "split_half_r": -0.021514338846383114, "spearman_brown": -0.04397476570278628, "individual_labels_released": false, "release_threshold": 0.5}. The release threshold is Spearman-Brown ≥ 0.5. Individual slopes are diagnostics, not released participant labels; `real_data_level="population_only"`. An individual intensity mapping remains unimplemented. The synthetic anchoring intensity scale in the CSV is explicitly marked synthetic. The bootstrap resamples participants; it does not validate an individual predictor or remove every possible serial-dependence confound.
+
+The lag-1 slope is 0.0348 (95% participant-bootstrap CI 0.0169–0.0510), but lag-1 minus lag-2 is 0.0145 with CI −0.0127–0.0426 and bootstrap p=0.156. The placebo contrast therefore does not establish a lag-1-specific effect; report this as limited population evidence rather than a definitive causal anchoring result.
+
+### Framing and validation
+
+Framing remains unsupported: the design audit does not identify equivalent gain/loss conditions. Outcome-sign differences and numeric/verbal presentation are insufficient. Observation rows remain unassessable, with NaN targets.
+
+The feasibility and intensity CSVs are regenerated from the registry. Existing real-data levels for overconfidence, optimism, conjunction and recency are aligned with their existing statuses so documentation does not misidentify their evidence as synthetic. Person 2, Person 3 and Person 5 files are untouched.
+
+Direct checks of all 694 generated observations passed: 462 assessable confirmation rows, NaN label and intensity for all unassessable observations, label/intensity consistency, and exact agreement of every assessable confirmation intensity with the real learning-rate converter. The observation table has 562 confirmation rows, 128 population-only anchoring rows and four unsupported framing audit rows.
+
+Complete-suite results and command are recorded in `registry_test_results.txt`; PyTorch-dependent modules are skipped because PyTorch is unavailable in this environment. The initial run encountered temporary-directory permissions and a pandas string-dtype assertion; workspace-local temporary files and a dtype-independent assertion resolved those issues. No commit or push was performed.
+
+Final complete-suite command (Python 3.12): `python -m pytest -q -rs -p no:cacheprovider --basetemp output/pytest_registry_evidence`. Result: **187 passed, 3 skipped, 10 warnings in 25.44s**. The three skips are entire PyTorch-dependent modules (`test_bias_heads_losses.py`, `test_expanded_biases.py`, `test_training.py`); those tests were not executed. Registry coverage lives in the separate, non-PyTorch `test_registry_real_evidence.py`.

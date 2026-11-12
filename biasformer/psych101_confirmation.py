@@ -56,7 +56,7 @@ from scipy.optimize import minimize
 from scipy.stats import beta as beta_dist
 from scipy.stats import chi2, gamma, norm
 
-from biasformer.bias_intensity import CONFIRMATION_LEARNING_THRESHOLDS, continuous_to_ordinal
+from biasformer.bias_intensity import confirmation_learning_asymmetry_to_intensity
 
 GARCIA = tuple(f"garcia2023experiential/exp{i}.csv" for i in (1, 2, 3, 4))
 CPC18 = "plonsky2018when/exp1.csv"
@@ -244,9 +244,7 @@ def fit_participant(tr: FeedbackTrials, seed: int = 0, n_starts: int = 10) -> di
 
 
 def confirmation_asymmetry_to_intensity(a: float | None) -> float:
-    if a is None or not np.isfinite(a):
-        return float("nan")
-    return continuous_to_ordinal(max(0.0, float(a)), CONFIRMATION_LEARNING_THRESHOLDS)
+    return confirmation_learning_asymmetry_to_intensity(a)
 
 
 def label_participants(sessions: pd.DataFrame, seed: int = 0) -> pd.DataFrame:

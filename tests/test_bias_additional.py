@@ -453,7 +453,7 @@ class TestThresholdDocumentation:
 
     def test_conditions_are_strings(self):
         doc = get_threshold_documentation()
-        assert doc["condition"].dtype == object
+        assert pd.api.types.is_string_dtype(doc["condition"])
         for cond in doc["condition"]:
             assert isinstance(cond, str) and len(cond) > 0
 
