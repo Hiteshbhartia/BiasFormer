@@ -1,3 +1,5 @@
+Scope-filtered historical record: out-of-scope entries were removed. Remaining original-four results and the historical full-run totals are unchanged; totals are not the current collection count. The complete original log remains in Git history.
+
 ........................................................................ [ 38%]
 ........................................................................ [ 77%]
 ...........................................                              [100%]

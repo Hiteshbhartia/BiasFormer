@@ -12,7 +12,7 @@ confirmation  TRAINED if ≥ 200 assessable participants and ≥ 30 per class.
              checked).  Missing-block values imputed with fold-train means,
              standardised on fold-train only.
     Model  : FeatureEncoder (MLP placeholder for Person 2's encoder) →
-             BiasHead(bias_names=["confirmation"]) with masked BCE + ordinal loss.
+             BiasHead with four ordered outputs (only confirmation unmasked) with masked BCE + ordinal loss.
     Eval   : participant-level stratified 5-fold CV (strata = experiment
              family × label), repeated for 5 seeds; inner 15 % validation
              split for early stopping; pooled out-of-fold metrics.
@@ -21,8 +21,8 @@ confirmation  TRAINED if ≥ 200 assessable participants and ≥ 30 per class.
              its val split) is checkpointed for integration.
 anchoring, framing  NOT trained (no individual labels) - recorded with reasons.
 
-Outputs: output/real_bias/three_bias_training/
-    three_bias_real_data_metrics.json, three_bias_training_history.csv,
+Outputs: output/real_bias/four_bias_confirmation_training/
+    three_bias_real_data_metrics.json, four_bias_confirmation_training_history.csv,
     checkpoint_confirmation_seed42.pt, config.json
 """
 
@@ -50,7 +50,8 @@ from sklearn.model_selection import StratifiedKFold, train_test_split  # noqa: E
 from biasformer.bias_metrics import binary_extended_metrics, ordinal_extended_metrics  # noqa: E402
 from biasformer.confirmation_features import FEATURE_NAMES, features_for, to_matrix  # noqa: E402
 from biasformer.psych101_confirmation import EXPERIMENTS as CONF_EXPERIMENTS  # noqa: E402
-from biasformer.training import TrainConfig, fit, predict_arrays, save_checkpoint, write_json  # noqa: E402
+from biasformer.training import TrainConfig, fit, predict_arrays, save_checkpoint, write_json, bias_specific_targets
+from biasformer.bias_schema import BIAS_NAMES  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)-7s %(message)s")
 log = logging.getLogger("train_three_bias")
@@ -98,7 +99,7 @@ def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description="Person 4 three-bias real-data training")
     ap.add_argument("--psych101", type=Path, default=ROOT / "data/psych101/prompts_training.jsonl")
     ap.add_argument("--data-dir", type=Path, default=ROOT / "output/real_bias")
-    ap.add_argument("--out-dir", type=Path, default=ROOT / "output/real_bias/three_bias_training")
+    ap.add_argument("--out-dir", type=Path, default=ROOT / "output/real_bias/four_bias_confirmation_training")
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46])
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--max-epochs", type=int, default=80)
@@ -117,7 +118,7 @@ def main(argv: list[str] | None = None) -> dict:
         "status": "not_trained",
         "reason": ("no individual labels: participant-level assimilation slope has split-half reliability "
                    f"{analysis['anchoring']['participant_reliability']['split_half_r']:.3f}; anchoring is reported as a "
-                   "population-level effect (three_bias_analysis.json['anchoring']['population_effect'])"),
+                   "exploratory association; placebo comparison inconclusive (three_bias_analysis.json['anchoring']['population_effect'])"),
         "population_effect": analysis["anchoring"]["population_effect"],
     }
     report["biases"]["framing"] = {"status": "not_trained",
@@ -159,13 +160,13 @@ def main(argv: list[str] | None = None) -> dict:
             Xte, _ = to_matrix([rows[i] for i in te_idx], means)
             (Xfit, Xval, Xte), _ = standardise(Xfit, Xval, Xte)
             cfg = TrainConfig(seed=seed * 100 + k, hidden_dim=32, dropout=0.2, lr=1e-3, weight_decay=1e-3,
-                              batch_size=32, max_epochs=args.max_epochs, patience=10, bias_names=[BIAS])
-            model, hist = fit(Xfit, yc[fit_idx, None], yi[fit_idx, None], Xval, yc[val_idx, None], yi[val_idx, None], cfg)
+                              batch_size=32, max_epochs=args.max_epochs, patience=10, bias_names=list(BIAS_NAMES))
+            model, hist = fit(Xfit, *bias_specific_targets(yc[fit_idx], yi[fit_idx], BIAS), Xval, *bias_specific_targets(yc[val_idx], yi[val_idx], BIAS), cfg)
             for h in hist:
                 history.append({"bias": BIAS, "seed": seed, "fold": k, **h})
             pr = predict_arrays(model, torch.as_tensor(Xte, dtype=torch.float32))
-            oof[seed]["prob"][te_idx] = pr["cls_probs"][:, 0]
-            oof[seed]["level"][te_idx] = pr["int_preds"][:, 0]
+            oof[seed]["prob"][te_idx] = pr["cls_probs"][:, 2]
+            oof[seed]["level"][te_idx] = pr["int_preds"][:, 2]
             # references on the same fold (train = fit + val, as the reference has no early stopping)
             Xtr_all, m2 = to_matrix([rows[i] for i in tr_idx])
             Xte2, _ = to_matrix([rows[i] for i in te_idx], m2)
@@ -210,18 +211,18 @@ def main(argv: list[str] | None = None) -> dict:
     Xte, _ = to_matrix([rows[i] for i in te], means)
     (Xtr, Xva, Xte), (mu, sd) = standardise(Xtr, Xva, Xte)
     cfg = TrainConfig(seed=s0, hidden_dim=32, dropout=0.2, lr=1e-3, weight_decay=1e-3, batch_size=32,
-                      max_epochs=args.max_epochs, patience=10, bias_names=[BIAS])
-    model, hist = fit(Xtr, yc[tr, None], yi[tr, None], Xva, yc[va, None], yi[va, None], cfg)
+                      max_epochs=args.max_epochs, patience=10, bias_names=list(BIAS_NAMES))
+    model, hist = fit(Xtr, *bias_specific_targets(yc[tr], yi[tr], BIAS), Xva, *bias_specific_targets(yc[va], yi[va], BIAS), cfg)
     for h in hist:
         history.append({"bias": BIAS, "seed": s0, "fold": "person1_split_final", **h})
     pr = predict_arrays(model, torch.as_tensor(Xte, dtype=torch.float32))
     final = {"split_sizes": {"train": int(len(tr)), "val": int(len(va)), "test": int(len(te))},
-             "test_metrics": metrics(yc[te], yi[te], pr["cls_probs"][:, 0], pr["int_preds"][:, 0]),
+             "test_metrics": metrics(yc[te], yi[te], pr["cls_probs"][:, 2], pr["int_preds"][:, 2]),
              "note": "small test split; use the cross-validated estimates for performance claims"}
     ckpt = args.out_dir / f"checkpoint_{BIAS}_seed{s0}.pt"
     save_checkpoint(model, cfg, ckpt, extra={"feature_names": FEATURE_NAMES, "with_missing_indicators": True,
                                              "impute_means": means, "standardise_mu": mu.tolist(),
-                                             "standardise_sd": sd.tolist(), "bias": BIAS})
+                                             "standardise_sd": sd.tolist(), "trained_bias_names": [BIAS], "bias": BIAS})
     write_json({"train_config": asdict(cfg), "seeds": args.seeds, "folds": args.folds,
                 "n_features": int(Xtr.shape[1]), "feature_names": FEATURE_NAMES, "torch": torch.__version__},
                args.out_dir / "config.json")
@@ -239,7 +240,7 @@ def main(argv: list[str] | None = None) -> dict:
         "final_person1_split_model": final,
         "checkpoint": ckpt.name,
     }
-    pd.DataFrame(history).to_csv(args.out_dir / "three_bias_training_history.csv", index=False)
+    pd.DataFrame(history).to_csv(args.out_dir / "four_bias_confirmation_training_history.csv", index=False)
     write_json(report, args.out_dir / "three_bias_real_data_metrics.json")
     log.info("summary: %s", json.dumps(summary["mlp_biashead"]))
     return report

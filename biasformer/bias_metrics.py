@@ -42,7 +42,8 @@ from sklearn.metrics import (
 
 logger = logging.getLogger(__name__)
 
-BIAS_NAMES = ["anchoring", "framing", "confirmation", "overconfidence"]
+from biasformer.bias_schema import BIAS_NAMES as _BIAS_NAMES
+BIAS_NAMES = list(_BIAS_NAMES)
 BIAS_LABEL_COLS = [f"bias_{b}" for b in BIAS_NAMES]
 BIAS_INTENSITY_COLS = [f"bias_{b}_intensity" for b in BIAS_NAMES]
 

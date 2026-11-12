@@ -86,7 +86,7 @@ def anchoring_observations(pt: pd.DataFrame, released: bool) -> list[dict]:
             method="within-query fixed-effects assimilation slope (biasformer.psych101_anchoring)",
             assessable=False,
             reason=("anchoring:unassessable_individually:participant slope split-half reliability below 0.5 - "
-                    "reported as population-level effect only"),
+                    "exploratory population association; placebo comparison inconclusive"),
             level="population_only"))
     return rows
 

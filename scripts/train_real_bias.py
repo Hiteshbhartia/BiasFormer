@@ -3,8 +3,8 @@ scripts/train_real_bias.py
 ==========================
 Reproducible, bias-specific REAL-DATA baselines for the Person 4 heads.
 
-For every bias with real labels (``bias_registry.REAL_DATA_BIASES``) the
-script either trains a baseline or records WHY it did not:
+For each original bias the script either trains a four-output masked
+baseline or records why no predictive training occurred:
 
 * a baseline is trained only when (a) a non-leaky input representation
   exists for that bias and (b) both the validation and the test split
@@ -16,18 +16,14 @@ overconfidence (jansen2021dunningkruger, 3,192 participants)
             self-reports, the score and every label/measurement column are
             excluded (checked by ``check_no_leakage``).
     Model : FeatureEncoder (MLP, placeholder for Person 2's ModernBERT)
-            → BiasHead(bias_names=["overconfidence"]).
-optimism, conjunction_fallacy
-    Too few participants for held-out evaluation (77 and 128 in total), and
-    their labels are deterministic functions of the whole transcript, so a
-    transcript-reading model would recompute rather than predict them.
+            → BiasHead with four canonical outputs; only overconfidence targets are unmasked.
 
 Split : Person 1 participant-held-out split; model selection on validation
         loss; test evaluated once per seed.
 References: majority-class / mode and L2 logistic regression on the same
         features, fitted on train only.
 
-Outputs (default --out-dir output/real_bias/training):
+Outputs (default --out-dir output/real_bias/four_bias_training):
     config.json, training_history.csv (first seed), checkpoint_<bias>_seed<s>.pt,
     real_data_evaluation.json
 """
@@ -56,9 +52,11 @@ from biasformer.bias_metrics import (  # noqa: E402
     classification_metrics_per_bias,
     ordinal_extended_metrics,
 )
-from biasformer.bias_registry import REAL_DATA_BIASES, REGISTRY  # noqa: E402
+from biasformer.bias_registry import REGISTRY
+from biasformer.bias_schema import BIAS_NAMES  # noqa: E402
 from biasformer.training import (  # noqa: E402
     TrainConfig,
+    bias_specific_targets,
     fit,
     predict_arrays,
     save_checkpoint,
@@ -73,16 +71,6 @@ log = logging.getLogger("train_real_bias")
 N_OPTIONS = 5
 MIN_EVAL_PARTICIPANTS = 100  # per evaluation split; below this AUROC/QWK are too unstable to report
 
-#: bias → (label table, feature builder name or None, reason when no non-leaky input exists)
-TRAINABLE_INPUTS = {
-    "overconfidence": ("jansen_overconfidence_participants.parquet", "grammar_answers_one_hot", None),
-    "optimism": ("bias_labels_all.parquet", None,
-                 "label is a model fit of the participant's full choice/outcome sequence; no separate behaviour "
-                 "is available as non-leaky input"),
-    "conjunction_fallacy": ("bias_labels_all.parquet", None,
-                            "label is a deterministic function of all of the participant's probability estimates; "
-                            "no separate behaviour is available as non-leaky input"),
-}
 
 
 def one_hot_answers(df: pd.DataFrame) -> np.ndarray:
@@ -99,12 +87,13 @@ def one_hot_answers(df: pd.DataFrame) -> np.ndarray:
 
 
 def targets(df: pd.DataFrame, bias: str) -> tuple[np.ndarray, np.ndarray]:
-    """(n, 1) label and intensity arrays for a single-bias head."""
-    return df[[f"bias_{bias}"]].to_numpy(dtype=float), df[[f"bias_{bias}_intensity"]].to_numpy(dtype=float)
+    """Four-column targets with the selected task unmasked."""
+    return bias_specific_targets(df[f"bias_{bias}"], df[f"bias_{bias}_intensity"], bias)
 
 
 def evaluate_split(y_cls, y_int, prob, level, bias: str) -> dict:
-    yc, yi = y_cls[:, 0], y_int[:, 0]
+    index = BIAS_NAMES.index(bias)
+    yc, yi = y_cls[:, index], y_int[:, index]
     cls = classification_metrics_per_bias(yc, (prob >= 0.5).astype(float), bias)
     return {
         "classification": {**cls, **{k: v for k, v in binary_extended_metrics(yc, prob).items() if k != "warning"}},
@@ -133,7 +122,7 @@ def train_overconfidence(df: pd.DataFrame, seeds: list[int], max_epochs: int, ou
 
     from sklearn.linear_model import LogisticRegression
 
-    tr_c, tr_i = Y["train"][0][:, 0], Y["train"][1][:, 0]
+    tr_c, tr_i = Y["train"][0][:, 3], Y["train"][1][:, 3]
     prev = float(np.nanmean(tr_c))
     mode = float(pd.Series(tr_i[~np.isnan(tr_i)]).mode().iloc[0])
     lr = LogisticRegression(C=1.0, max_iter=2000).fit(X["train"], tr_c.astype(int))
@@ -150,7 +139,7 @@ def train_overconfidence(df: pd.DataFrame, seeds: list[int], max_epochs: int, ou
 
     runs, first = [], None
     for seed in seeds:
-        cfg = TrainConfig(seed=seed, max_epochs=max_epochs, bias_names=[bias],
+        cfg = TrainConfig(seed=seed, max_epochs=max_epochs, bias_names=list(BIAS_NAMES),
                           extra={"features": "one-hot of 20 grammar answers (100 dims)",
                                  "excluded_inputs": "all self-reports, score, labels"})
         t0 = time.time()
@@ -160,7 +149,7 @@ def train_overconfidence(df: pd.DataFrame, seeds: list[int], max_epochs: int, ou
                "best_val_total_loss": best["val_total_loss"], "train_seconds": round(time.time() - t0, 2)}
         for s in ("val", "test"):
             pr = predict_arrays(model, torch.as_tensor(X[s]))
-            res[s] = evaluate_split(*Y[s], pr["cls_probs"][:, 0], pr["int_preds"][:, 0], bias)
+            res[s] = evaluate_split(*Y[s], pr["cls_probs"][:, 3], pr["int_preds"][:, 3], bias)
         runs.append(res)
         log.info("%s seed %d: best epoch %d  test AUROC=%.3f  QWK=%s", bias, seed, res["best_epoch"],
                  res["test"]["classification"]["auroc"], res["test"]["intensity"]["quadratic_weighted_kappa"])
@@ -191,7 +180,7 @@ def train_overconfidence(df: pd.DataFrame, seeds: list[int], max_epochs: int, ou
     save_history_csv(hist0, out_dir / "training_history.csv")
     ckpt = out_dir / f"checkpoint_{bias}_seed{seed0}.pt"
     save_checkpoint(model0, cfg0, ckpt, extra={"feature_cols": FEATURE_COLS, "n_options": N_OPTIONS,
-                                               "bias": bias, "label_table": "jansen_overconfidence_participants.parquet"})
+                                               "bias": bias, "trained_bias_names": [bias], "label_table": "jansen_overconfidence_participants.parquet"})
     write_json({"train_config": asdict(cfg0), "seeds": seeds, "torch": torch.__version__, "device": "cpu",
                 "features": FEATURE_COLS, "n_features": int(X["train"].shape[1])}, out_dir / "config.json")
     return {
@@ -210,8 +199,8 @@ def train_overconfidence(df: pd.DataFrame, seeds: list[int], max_epochs: int, ou
 def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description="Person 4 bias-specific real-data baselines")
     ap.add_argument("--data-dir", type=Path, default=ROOT / "output/real_bias")
-    ap.add_argument("--out-dir", type=Path, default=ROOT / "output/real_bias/training")
-    ap.add_argument("--biases", nargs="+", default=REAL_DATA_BIASES, choices=REAL_DATA_BIASES)
+    ap.add_argument("--out-dir", type=Path, default=ROOT / "output/real_bias/four_bias_training")
+    ap.add_argument("--biases", nargs="+", default=list(BIAS_NAMES), choices=BIAS_NAMES)
     ap.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46])
     ap.add_argument("--max-epochs", type=int, default=60)
     args = ap.parse_args(argv)
@@ -228,10 +217,16 @@ def main(argv: list[str] | None = None) -> dict:
         "biases": {},
     }
     for bias in args.biases:
-        table, feats, no_input_reason = TRAINABLE_INPUTS[bias]
+        if bias != "overconfidence":
+            report["biases"][bias] = {
+                "status": "not_trained", "experiments": list(REGISTRY[bias].experiments),
+                "reason": ("separate confirmation predictive pipeline has not been run" if bias == "confirmation"
+                           else "no released participant labels")}
+            continue
+        table, feats, no_input_reason = "jansen_overconfidence_participants.parquet", "grammar_answers_one_hot", None
         path = args.data_dir / table
         if not path.exists():
-            raise FileNotFoundError(f"{path} missing - run build_real_bias_dataset.py and build_expanded_bias_dataset.py")
+            raise FileNotFoundError(f"{path} missing - run build_real_bias_dataset.py and build_four_bias_dataset.py")
         df = pd.read_parquet(path)
         df = df[df[f"bias_{bias}"].notna()] if bias != "overconfidence" else df
         counts = label_counts(df, bias)

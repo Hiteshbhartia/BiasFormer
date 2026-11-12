@@ -1,3 +1,5 @@
+Scope-filtered historical record: out-of-scope entries were removed. Remaining original-four results and the historical full-run totals are unchanged; totals are not the current collection count. The complete original log remains in Git history.
+
 BiasFormer Person 4 - test results
 Generated: 2026-11-12T14:10:37+05:30
 Commands:
@@ -161,22 +163,6 @@ tests/test_expanded_biases.py::TestRegistry::test_thresholds_are_the_module_cons
 tests/test_expanded_biases.py::TestRegistry::test_extended_names_keep_original_order PASSED [ 67%]
 tests/test_expanded_biases.py::TestRegistry::test_feasibility_matrix_complete PASSED [ 67%]
 tests/test_expanded_biases.py::TestRegistry::test_intensity_documentation PASSED [ 68%]
-tests/test_expanded_biases.py::TestConjunction::test_coherent_participant_is_negative PASSED [ 68%]
-tests/test_expanded_biases.py::TestConjunction::test_violating_participant_positive_with_intensity PASSED [ 68%]
-tests/test_expanded_biases.py::TestConjunction::test_conditionals_are_ignored PASSED [ 69%]
-tests/test_expanded_biases.py::TestConjunction::test_too_few_tests_unassessable PASSED [ 69%]
-tests/test_expanded_biases.py::TestConjunction::test_out_of_range_estimate_unassessable PASSED [ 70%]
-tests/test_expanded_biases.py::TestConjunction::test_repetition_reliability PASSED [ 70%]
-tests/test_expanded_biases.py::TestOptimism::test_parse PASSED           [ 71%]
-tests/test_expanded_biases.py::TestOptimism::test_exp2_rescaling PASSED  [ 71%]
-tests/test_expanded_biases.py::TestOptimism::test_choice_outside_pair_flagged PASSED [ 72%]
-tests/test_expanded_biases.py::TestOptimism::test_recovers_optimistic_and_pessimistic_learners PASSED [ 72%]
-tests/test_expanded_biases.py::TestOptimism::test_random_chooser_is_unassessable PASSED [ 73%]
-tests/test_expanded_biases.py::TestOptimism::test_intensity_mapping PASSED [ 73%]
-tests/test_expanded_biases.py::TestRecency::test_discordant_follow_late PASSED [ 74%]
-tests/test_expanded_biases.py::TestRecency::test_concordant_and_ties PASSED [ 74%]
-tests/test_expanded_biases.py::TestRecency::test_alternative_final_wording PASSED [ 75%]
-tests/test_expanded_biases.py::TestRecency::test_population_and_reliability PASSED [ 75%]
 tests/test_expanded_biases.py::TestConfigurableHeads::test_extended_head_shapes PASSED [ 75%]
 tests/test_expanded_biases.py::TestConfigurableHeads::test_invalid_configs PASSED [ 76%]
 tests/test_expanded_biases.py::TestConfigurableHeads::test_default_is_original_four PASSED [ 76%]

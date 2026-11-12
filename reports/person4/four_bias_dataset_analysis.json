@@ -1,0 +1,62 @@
+{
+  "bias_names": [
+    "anchoring",
+    "framing",
+    "confirmation",
+    "overconfidence"
+  ],
+  "n_participants": 3882,
+  "n_observations": 3886,
+  "dataset_columns": [
+    "experiment",
+    "participant",
+    "split",
+    "bias_anchoring",
+    "bias_anchoring_intensity",
+    "bias_framing",
+    "bias_framing_intensity",
+    "bias_confirmation",
+    "bias_confirmation_intensity",
+    "bias_overconfidence",
+    "bias_overconfidence_intensity",
+    "reason_anchoring",
+    "evidence_anchoring",
+    "reason_framing",
+    "evidence_framing",
+    "reason_confirmation",
+    "evidence_confirmation",
+    "reason_overconfidence",
+    "evidence_overconfidence",
+    "data_source",
+    "label_provenance"
+  ],
+  "split_method": "preserved source participant splits; Person 1 fallback",
+  "sources": {
+    "jansen_overconfidence_participants.parquet": "04db4616a5a36db44479431d9299ce998ae91f080a5a4a61a952a6e26ef13a60",
+    "three_bias_observations.csv": "314b591c292a28651eae9fcff2f344786c24b3dd9e20abfaf1a0763739894795"
+  },
+  "label_counts": {
+    "anchoring": {
+      "assessable": 0,
+      "positive": 0,
+      "negative": 0
+    },
+    "framing": {
+      "assessable": 0,
+      "positive": 0,
+      "negative": 0
+    },
+    "confirmation": {
+      "assessable": 462,
+      "positive": 398,
+      "negative": 64
+    },
+    "overconfidence": {
+      "assessable": 3192,
+      "positive": 2127,
+      "negative": 1065
+    }
+  },
+  "framing_audit_rows": 4,
+  "model_inputs": "use separate feature builders; target/evidence columns are forbidden inputs"
+}

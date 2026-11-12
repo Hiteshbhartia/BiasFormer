@@ -36,7 +36,7 @@ Label / intensity / assessability
   learning (α_CON = α_DIS = 0; β, κ free) - likelihood-ratio test, df = 2,
   p ≥ .05 - or if parsing fails / < 40 feedback trials.
 * intensity from A with a-priori cut points 0 / 0.10 / 0.30 / 0.60
-  (α_CON/α_DIS ratios 1, 1.22, 1.86, 4) - the same ratio scale as optimism.
+  (α_CON/α_DIS ratios 1, 1.22, 1.86, 4) - a normalized learning-rate ratio scale.
 
 Supported experiments: garcia2023experiential exp1-4 (learning phase =
 part 1) and plonsky2018when (CPC18, trials with feedback).  choices13k

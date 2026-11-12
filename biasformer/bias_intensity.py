@@ -90,21 +90,9 @@ CONFIRMATION_THRESHOLDS: tuple[float, float, float, float] = (0.05, 0.15, 0.30, 
 #: maps to intensity 0 (no overconfidence), not intensity 1.
 OVERCONFIDENCE_THRESHOLDS: tuple[float, float, float, float] = (1e-6, 0.10, 0.20, 0.35)
 
-#: Optimism (valence-asymmetric learning) thresholds on A = (α+ − α−)/(α+ + α−).
-#: 0.10 / 0.30 / 0.60 correspond to α+/α− ratios of 1.22 / 1.86 / 4.
-OPTIMISM_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.10, 0.30, 0.60)
-
-#: Conjunction/disjunction fallacy thresholds on the mean extension-rule
-#: excess in probability units (5 / 10 / 20 percentage points).
-CONJUNCTION_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.05, 0.10, 0.20)
-
 #: Confirmation bias in learning with complete feedback (real data), on
-#: A = (α_CON − α_DIS)/(α_CON + α_DIS); same ratio scale as optimism.
+#: A = (α_CON − α_DIS)/(α_CON + α_DIS); normalized confirmatory learning-rate ratio.
 CONFIRMATION_LEARNING_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.10, 0.30, 0.60)
-
-#: Recency (population-level only; kept for completeness) on P(follow late) − 0.5.
-RECENCY_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.10, 0.20, 0.35)
-
 
 # ---------------------------------------------------------------------------
 # Core conversion function

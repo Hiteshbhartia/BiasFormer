@@ -1,0 +1,54 @@
+{
+  "train_config": {
+    "seed": 42,
+    "hidden_dim": 64,
+    "dropout": 0.1,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "max_epochs": 60,
+    "patience": 8,
+    "classification_weight": 1.0,
+    "intensity_weight": 1.0,
+    "use_pos_weight": true,
+    "device": "cpu",
+    "bias_names": [
+      "anchoring",
+      "framing",
+      "confirmation",
+      "overconfidence"
+    ],
+    "extra": {
+      "features": "one-hot of 20 grammar answers (100 dims)",
+      "excluded_inputs": "all self-reports, score, labels"
+    }
+  },
+  "seeds": [
+    42
+  ],
+  "torch": "2.15.0+cpu",
+  "device": "cpu",
+  "features": [
+    "answer_q01",
+    "answer_q02",
+    "answer_q03",
+    "answer_q04",
+    "answer_q05",
+    "answer_q06",
+    "answer_q07",
+    "answer_q08",
+    "answer_q09",
+    "answer_q10",
+    "answer_q11",
+    "answer_q12",
+    "answer_q13",
+    "answer_q14",
+    "answer_q15",
+    "answer_q16",
+    "answer_q17",
+    "answer_q18",
+    "answer_q19",
+    "answer_q20"
+  ],
+  "n_features": 100
+}

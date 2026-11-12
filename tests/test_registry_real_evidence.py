@@ -17,6 +17,7 @@ from biasformer.bias_registry import (
 
 
 def test_registry_evidence_levels_and_training():
+    assert tuple(REGISTRY) == ("anchoring", "framing", "confirmation", "overconfidence")
     a, c, f = (REGISTRY[b] for b in ("anchoring", "confirmation", "framing"))
     assert (a.status, a.real_data_level) == ("population", "population_only")
     assert a.experiments == anch.EXPERIMENTS

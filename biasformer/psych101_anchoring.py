@@ -44,7 +44,9 @@ of q.  pos is the position in the session (drift control).
 
 Individual labels are only released if the participant-level slope is
 reliable (split-half Spearman-Brown ≥ 0.5); otherwise anchoring is reported
-as a population-level effect only.
+as an exploratory population association only. The current lag-1 minus lag-2
+placebo comparison is inconclusive; this is not statistically established
+incidental anchoring.
 """
 
 from __future__ import annotations

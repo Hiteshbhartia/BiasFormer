@@ -21,6 +21,8 @@ Requires PyTorch.
 
 from __future__ import annotations
 
+from biasformer.bias_schema import BIAS_NAMES, validate_bias_names
+
 try:
     import torch
     import torch.nn as nn
@@ -179,7 +181,7 @@ class TrainConfig:
     device: str = "cpu"
     #: Ordered bias outputs; None → one output per label column, using the
     #: original four names when there are four columns.
-    bias_names: list[str] | None = None
+    bias_names: list[str] = field(default_factory=lambda: list(BIAS_NAMES))
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -257,7 +259,11 @@ def fit(
     t_tr = make_target_tensors(y_train_cls, y_train_int, device)
     t_va = make_target_tensors(y_val_cls, y_val_int, device)
 
-    n_out = np.asarray(y_train_cls).shape[1]
+    validate_bias_names(config.bias_names)
+    for labels in (y_train_cls, y_train_int, y_val_cls, y_val_int):
+        if np.asarray(labels).ndim != 2 or np.asarray(labels).shape[1] != 4:
+            raise ValueError("Training requires four ordered label/intensity columns")
+    n_out = 4
     if config.bias_names is not None and len(config.bias_names) != n_out:
         raise ValueError(f"config.bias_names has {len(config.bias_names)} names for {n_out} label columns")
     pos_weight = positive_class_weights(y_train_cls) if config.use_pos_weight else None
@@ -312,7 +318,23 @@ def save_history_csv(history: list[dict[str, float]], path: Path) -> None:
         writer.writerows(history)
 
 
+def bias_specific_targets(labels, intensities, bias: str):
+    """Keep four outputs while masking every task except the selected bias."""
+    if bias not in BIAS_NAMES:
+        raise ValueError("Unknown bias")
+    labels, intensities = np.asarray(labels, dtype=float).reshape(-1), np.asarray(intensities, dtype=float).reshape(-1)
+    if labels.shape != intensities.shape:
+        raise ValueError("Label/intensity length mismatch")
+    yc = np.full((len(labels), 4), np.nan)
+    yi = np.full_like(yc, np.nan)
+    index = BIAS_NAMES.index(bias)
+    yc[:, index], yi[:, index] = labels, intensities
+    return yc, yi
+
+
 def save_checkpoint(model: EncoderWithBiasHead, config: TrainConfig, path: Path, extra: dict | None = None) -> None:
+    validate_bias_names(model.head.bias_names, model.head.n_biases)
+    config.bias_names = validate_bias_names(config.bias_names)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
         "state_dict": model.state_dict(),
@@ -329,7 +351,8 @@ def load_checkpoint(path: Path, map_location: str = "cpu") -> tuple[EncoderWithB
     # Checkpoints written before bias_names existed are four-bias models.
     head_cfg = ckpt.get("head_config") or {"bias_names": cfg.get("bias_names") or
                                           ["anchoring", "framing", "confirmation", "overconfidence"]}
-    names = head_cfg["bias_names"]
+    names = validate_bias_names(head_cfg["bias_names"])
+    validate_bias_names(cfg.get("bias_names"))
     encoder = FeatureEncoder(ckpt["in_dim"], cfg["hidden_dim"], cfg["dropout"])
     head = BiasHead(hidden_dim=cfg["hidden_dim"], cls_dropout=cfg["dropout"], int_dropout=cfg["dropout"],
                     classification_weight=cfg["classification_weight"],

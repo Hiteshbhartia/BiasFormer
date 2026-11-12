@@ -22,9 +22,9 @@ BiasIntensityHead:
 BiasHead (combined):
     Shares the same hidden representation; produces classification and
     intensity outputs in a single forward pass.  The set and order of bias
-    outputs is configurable via ``bias_names`` (K outputs).
+    outputs is fixed by the canonical four-bias order.
 
-Shapes (B = batch, H = hidden_dim, K = len(bias_names), C = 5 levels)
+Shapes (B = batch, H = hidden_dim, K = 4, C = 5 levels)
 ------------------------------------------------------------------
     input  hidden      (B, H)        float, pooled encoder output
     cls_logits/probs   (B, K)        float; probs = sigmoid(logits)
@@ -84,7 +84,8 @@ N_BIASES = 4          # anchoring, framing, confirmation, overconfidence
 N_INTENSITY_CLASSES = 5   # 0–4 ordinal scale
 N_THRESHOLDS = N_INTENSITY_CLASSES - 1  # 4 cumulative thresholds
 
-BIAS_NAMES = ["anchoring", "framing", "confirmation", "overconfidence"]
+from biasformer.bias_schema import BIAS_NAMES as _BIAS_NAMES, validate_bias_names
+BIAS_NAMES = list(_BIAS_NAMES)
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +146,7 @@ class BiasClassificationHead(nn.Module):
         dropout: float = 0.1,
     ) -> None:
         super().__init__()
+        validate_bias_names(n_biases=n_biases)
         self.dropout = nn.Dropout(p=dropout)
         self.linear = nn.Linear(hidden_dim, n_biases)
         self.n_biases = n_biases
@@ -215,6 +217,9 @@ class BiasIntensityHead(nn.Module):
         dropout: float = 0.1,
     ) -> None:
         super().__init__()
+        validate_bias_names(n_biases=n_biases)
+        if n_classes != N_INTENSITY_CLASSES:
+            raise ValueError("Intensity must have five levels (0-4)")
         if mode not in {"ordinal", "regression"}:
             raise ValueError(f"mode must be 'ordinal' or 'regression'; got {mode!r}")
 
@@ -292,10 +297,10 @@ class BiasHead(nn.Module):
     hidden_dim:
         Encoder hidden dimension (e.g., 768 for ModernBERT-base).
     n_biases:
-        Number of bias outputs.  Ignored when ``bias_names`` is given.
+        Number of bias outputs; must be four.
     bias_names:
         Ordered list of bias names, one output column each (e.g.
-        ``biasformer.bias_registry.EXTENDED_BIAS_NAMES``).  Defaults to the
+        ``biasformer.bias_schema.BIAS_NAMES``).  Defaults to the
         original four biases.  The order defines the column order of all
         targets, masks and outputs.
     n_intensity_classes:
@@ -345,14 +350,10 @@ class BiasHead(nn.Module):
         bias_names: "list[str] | None" = None,
     ) -> None:
         super().__init__()
-        if bias_names is None:
-            n = N_BIASES if n_biases is None else int(n_biases)
-            bias_names = BIAS_NAMES[:n] if n <= len(BIAS_NAMES) else [f"bias_{i}" for i in range(n)]
-        elif n_biases is not None and int(n_biases) != len(bias_names):
-            raise ValueError(f"n_biases={n_biases} disagrees with len(bias_names)={len(bias_names)}")
-        if len(set(bias_names)) != len(bias_names) or not bias_names:
-            raise ValueError(f"bias_names must be non-empty and unique; got {bias_names}")
-        n_biases = len(bias_names)
+        bias_names = validate_bias_names(bias_names, n_biases)
+        n_biases = N_BIASES
+        if n_intensity_classes != N_INTENSITY_CLASSES:
+            raise ValueError("Intensity must have five levels (0-4)")
         if pos_weight is not None and torch.as_tensor(pos_weight).numel() != n_biases:
             raise ValueError(f"pos_weight has {torch.as_tensor(pos_weight).numel()} entries for {n_biases} biases")
         self.n_biases = n_biases

@@ -52,12 +52,8 @@ logger = logging.getLogger(__name__)
 # Bias names / column names – single source of truth
 # ---------------------------------------------------------------------------
 
-BIAS_NAMES: list[str] = [
-    "anchoring",
-    "framing",
-    "confirmation",
-    "overconfidence",
-]
+from biasformer.bias_schema import BIAS_NAMES as _BIAS_NAMES
+BIAS_NAMES = list(_BIAS_NAMES)
 
 BIAS_LABEL_COLS: list[str] = [f"bias_{b}" for b in BIAS_NAMES]
 BIAS_INTENSITY_COLS: list[str] = [f"bias_{b}_intensity" for b in BIAS_NAMES]

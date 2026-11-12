@@ -1,0 +1,141 @@
+{
+  "bias_names": [
+    "anchoring",
+    "framing",
+    "confirmation",
+    "overconfidence"
+  ],
+  "registry": {
+    "anchoring": {
+      "status": "population",
+      "real_data_level": "population_only",
+      "training_status": "not_trained",
+      "experiments": [
+        "zhu2020bayesian/exp1.csv",
+        "zhu2020bayesian/exp2.csv"
+      ]
+    },
+    "framing": {
+      "status": "unsupported",
+      "real_data_level": "unsupported",
+      "training_status": "not_trained",
+      "experiments": []
+    },
+    "confirmation": {
+      "status": "real",
+      "real_data_level": "individual",
+      "training_status": "not_trained",
+      "experiments": [
+        "garcia2023experiential/exp1.csv",
+        "garcia2023experiential/exp2.csv",
+        "garcia2023experiential/exp3.csv",
+        "garcia2023experiential/exp4.csv",
+        "plonsky2018when/exp1.csv"
+      ]
+    },
+    "overconfidence": {
+      "status": "real",
+      "real_data_level": "individual",
+      "training_status": "trained_placeholder_baseline",
+      "experiments": [
+        "jansen2021dunningkruger/exp1.csv"
+      ]
+    }
+  },
+  "dataset_rows": 3882,
+  "dataset_columns": [
+    "experiment",
+    "participant",
+    "split",
+    "bias_anchoring",
+    "bias_anchoring_intensity",
+    "bias_framing",
+    "bias_framing_intensity",
+    "bias_confirmation",
+    "bias_confirmation_intensity",
+    "bias_overconfidence",
+    "bias_overconfidence_intensity",
+    "reason_anchoring",
+    "evidence_anchoring",
+    "reason_framing",
+    "evidence_framing",
+    "reason_confirmation",
+    "evidence_confirmation",
+    "reason_overconfidence",
+    "evidence_overconfidence",
+    "data_source",
+    "label_provenance"
+  ],
+  "source_preservation": {
+    "overconfidence": {
+      "source_rows": 3192,
+      "exact_label_and_intensity_match": true,
+      "exact_split_match": true
+    },
+    "confirmation": {
+      "source_rows": 562,
+      "exact_label_and_intensity_match": true,
+      "exact_split_match": true
+    }
+  },
+  "unassessable_anchor_and_frame_targets_all_nan": true,
+  "participant_splits_preserved": true,
+  "model_shapes": {
+    "classification": [
+      2,
+      4
+    ],
+    "ordinal_logits": [
+      2,
+      4,
+      4
+    ],
+    "intensity_predictions": [
+      2,
+      4
+    ]
+  },
+  "checkpoint_bias_names": [
+    "anchoring",
+    "framing",
+    "confirmation",
+    "overconfidence"
+  ],
+  "trained_bias_names": [
+    "overconfidence"
+  ],
+  "protected_files_unchanged": [
+    "run_pipeline.py",
+    "requirements.txt",
+    ".gitignore",
+    "reports/person4/artifacts/bias_head_overconfidence_seed42.pt",
+    "reports/person4/artifacts/training_config.json",
+    "reports/person4/artifacts/real_dataset_manifest.json",
+    "reports/person4/training_history.csv",
+    "reports/person4/three_bias_analysis.json"
+  ],
+  "historical_overconfidence_predictive_numbers_unchanged": true,
+  "external_archive_created": false,
+  "working_tree_search": {
+    "files_scanned": 278,
+    "tracked_untracked_and_ignored_outputs_included": true,
+    "keyword_module_constant_and_schema_matches": [],
+    "unreadable_files": [],
+    "excluded_protected_or_external_data": [
+      ".git/",
+      "data/psych101/",
+      "data/external/",
+      "output/person4_validation_env/"
+    ],
+    "method": "Case-insensitive byte/text scan, UTF-8 and UTF-16; includes binary checkpoint strings and generated caches. Requested family, module, threshold and prior schema patterns."
+  },
+  "complete_test_suite": {
+    "collected": 233,
+    "passed": 233,
+    "skipped": 0,
+    "warnings": 10,
+    "seconds": 30.02,
+    "exit_code": 0,
+    "log": "four_bias_test_results.txt"
+  }
+}

@@ -4,9 +4,9 @@ scripts/build_real_bias_dataset.py
 REAL-DATA Person 4 pipeline: Psych-101 → bias labels + intensity with
 provenance, leakage checks and participant-held-out splits.
 
-Only ``jansen2021dunningkruger/exp1.csv`` supports a defensible bias label
-(overconfidence; see reports/person4/bias_labeling_methodology.md).  Every
-other bias / experiment is recorded as unassessable with a reason.
+This source builder validates overconfidence in ``jansen2021dunningkruger/exp1.csv``.
+The unified four-bias dataset is assembled by build_four_bias_dataset.py;
+confirmation evidence is generated separately by build_three_bias_dataset.py.
 
 Steps
 -----

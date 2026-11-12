@@ -1,0 +1,292 @@
+Person 4 canonical four-bias framework: complete Windows test run
+Generated: 2026-11-12T18:05:01.402690+05:30
+Environment: Windows-11-10.0.26300-SP0, Python 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+Interpreter: C:\Users\ASUS\Desktop\Biasformer\output\person4_validation_env\Scripts\python.exe
+PyTorch install command: & ./output/person4_validation_env/Scripts/python.exe -m pip install torch>=2.0 --index-url https://download.pytorch.org/whl/cpu --timeout 30 --retries 1 --log output/person4_torch_cpu_install.log
+Requirements verification command: & ./output/person4_validation_env/Scripts/python.exe -m pip install -r requirements.txt --no-index --log output/person4_requirements_verified.log
+Test command: C:\Users\ASUS\Desktop\Biasformer\output\person4_validation_env\Scripts\python.exe -m pytest tests/ -v -rs -p no:cacheprovider --basetemp output/pytest_four_bias_final
+numpy: 2.5.1
+pandas: 3.0.3
+scipy: 1.18.0
+scikit-learn: 1.9.0
+pyarrow: 24.0.0
+torch: 2.15.0+cpu
+pytest: 9.1.1
+Historical logs are preserved in test_results.txt and registry_test_results.txt.
+
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.1.1, pluggy-1.6.0 -- C:\Users\ASUS\Desktop\Biasformer\output\person4_validation_env\Scripts\python.exe
+rootdir: C:\Users\ASUS\Desktop\Biasformer
+plugins: anyio-4.14.1, hydra-core-1.3.7, platformdirs-4.13.0, cov-7.1.0
+collecting ... collected 233 items
+
+tests/test_bias_additional.py::TestLabelFramingFallback::test_experiment_level_fallback_assigns_label PASSED [  0%]
+tests/test_bias_additional.py::TestLabelFramingFallback::test_participant_with_sufficient_data_labeled_directly PASSED [  0%]
+tests/test_bias_additional.py::TestLabelFramingFallback::test_no_experiment_fallback_when_still_insufficient PASSED [  1%]
+tests/test_bias_additional.py::TestLabelConfirmationFallback::test_sparse_participant_uses_experiment_fallback PASSED [  1%]
+tests/test_bias_additional.py::TestLabelConfirmationFallback::test_sufficient_participant_labeled_directly PASSED [  2%]
+tests/test_bias_additional.py::TestAddIntensityColumnsDefaults::test_default_cols_param_uses_module_defaults PASSED [  2%]
+tests/test_bias_additional.py::TestAddIntensityColumnsDefaults::test_default_cols_populated_when_measurement_present PASSED [  3%]
+tests/test_bias_additional.py::TestRawMeasurements::test_anchoring_raw_populated PASSED [  3%]
+tests/test_bias_additional.py::TestRawMeasurements::test_overconfidence_raw_populated PASSED [  3%]
+tests/test_bias_additional.py::TestRawMeasurements::test_real_experiment_raw_stays_nan PASSED [  4%]
+tests/test_bias_additional.py::TestOverconfidenceEpsilonBoundary::test_gap_exactly_zero_maps_to_intensity_0 PASSED [  4%]
+tests/test_bias_additional.py::TestOverconfidenceEpsilonBoundary::test_gap_just_above_zero_maps_to_intensity_0 PASSED [  5%]
+tests/test_bias_additional.py::TestOverconfidenceEpsilonBoundary::test_gap_at_t1_maps_to_intensity_1 PASSED [  5%]
+tests/test_bias_additional.py::TestEvaluateBiasCLIChoices::test_argparse_accepts_unknown PASSED [  6%]
+tests/test_bias_additional.py::TestEvaluateBiasCLIChoices::test_argparse_accepts_synthetic PASSED [  6%]
+tests/test_bias_additional.py::TestThresholdDocumentation::test_all_intensity_levels_all_biases PASSED [  6%]
+tests/test_bias_additional.py::TestThresholdDocumentation::test_conditions_are_strings PASSED [  7%]
+tests/test_bias_additional.py::TestThresholdDocumentation::test_no_duplicate_entries PASSED [  7%]
+tests/test_bias_heads_losses.py::TestHeadShapes::test_classification_head_shapes PASSED [  8%]
+tests/test_bias_heads_losses.py::TestHeadShapes::test_ordinal_head_shapes_and_dtype PASSED [  8%]
+tests/test_bias_heads_losses.py::TestHeadShapes::test_regression_head_shapes PASSED [  9%]
+tests/test_bias_heads_losses.py::TestHeadShapes::test_invalid_mode_raises PASSED [  9%]
+tests/test_bias_heads_losses.py::TestHeadShapes::test_combined_head_output_fields PASSED [  9%]
+tests/test_bias_heads_losses.py::TestOrdinalRankConsistency::test_initial_cumulative_probs_decrease PASSED [ 10%]
+tests/test_bias_heads_losses.py::TestOrdinalRankConsistency::test_cumulative_probs_monotone_for_random_inputs PASSED [ 10%]
+tests/test_bias_heads_losses.py::TestOrdinalRankConsistency::test_prediction_equals_count_of_exceeded_thresholds PASSED [ 11%]
+tests/test_bias_heads_losses.py::TestPredictMode::test_predict_restores_training_mode PASSED [ 11%]
+tests/test_bias_heads_losses.py::TestPredictMode::test_predict_keeps_eval_mode PASSED [ 12%]
+tests/test_bias_heads_losses.py::TestPredictMode::test_predict_outputs PASSED [ 12%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_bce_ignores_masked_positions_even_if_nan PASSED [ 12%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_all_masked_returns_connected_zero[MaskedBCEWithLogitsLoss] PASSED [ 13%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_all_masked_returns_connected_zero[MaskedMSELoss] PASSED [ 13%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_all_masked_returns_connected_zero[MaskedMAELoss] PASSED [ 14%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_ordinal_all_masked_returns_connected_zero PASSED [ 14%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_ordinal_loss_perfect_vs_wrong PASSED [ 15%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_ordinal_loss_gradient_not_vanishing_when_saturated PASSED [ 15%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_combined_loss_keys_and_weighting PASSED [ 15%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_invalid_intensity_loss_type PASSED [ 16%]
+tests/test_bias_heads_losses.py::TestMaskedLosses::test_pos_weight_moves_with_module PASSED [ 16%]
+tests/test_bias_heads_losses.py::TestCanLearn::test_ordinal_head_fits_toy_problem PASSED [ 17%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_level_0 PASSED [ 17%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_level_1 PASSED [ 18%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_level_2 PASSED [ 18%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_level_3 PASSED [ 18%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_level_4 PASSED [ 19%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_nan_returns_nan PASSED [ 19%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_none_returns_nan PASSED [ 20%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_invalid_thresholds_raises PASSED [ 20%]
+tests/test_bias_intensity.py::TestContinuousToOrdinal::test_boundary_values PASSED [ 21%]
+tests/test_bias_intensity.py::TestAnchoringEffectToIntensity::test_levels PASSED [ 21%]
+tests/test_bias_intensity.py::TestAnchoringEffectToIntensity::test_nan PASSED [ 21%]
+tests/test_bias_intensity.py::TestAnchoringEffectToIntensity::test_absolute_value PASSED [ 22%]
+tests/test_bias_intensity.py::TestFramingEffectToIntensity::test_levels PASSED [ 22%]
+tests/test_bias_intensity.py::TestFramingEffectToIntensity::test_full_effect PASSED [ 23%]
+tests/test_bias_intensity.py::TestFramingEffectToIntensity::test_nan PASSED [ 23%]
+tests/test_bias_intensity.py::TestConfirmationAsymmetryToIntensity::test_levels PASSED [ 24%]
+tests/test_bias_intensity.py::TestConfirmationAsymmetryToIntensity::test_negative_asymmetry_maps_to_zero PASSED [ 24%]
+tests/test_bias_intensity.py::TestConfirmationAsymmetryToIntensity::test_nan PASSED [ 24%]
+tests/test_bias_intensity.py::TestOverconfidenceGapToIntensity::test_levels PASSED [ 25%]
+tests/test_bias_intensity.py::TestOverconfidenceGapToIntensity::test_underconfidence_maps_to_zero PASSED [ 25%]
+tests/test_bias_intensity.py::TestOverconfidenceGapToIntensity::test_nan PASSED [ 26%]
+tests/test_bias_intensity.py::TestAddIntensityColumns::test_intensity_col_added PASSED [ 26%]
+tests/test_bias_intensity.py::TestAddIntensityColumns::test_valid_rows_have_intensity PASSED [ 27%]
+tests/test_bias_intensity.py::TestAddIntensityColumns::test_nan_measurement_gives_nan_intensity PASSED [ 27%]
+tests/test_bias_intensity.py::TestAddIntensityColumns::test_missing_measurement_col_gives_all_nan PASSED [ 27%]
+tests/test_bias_intensity.py::TestAddIntensityColumns::test_all_biases_added PASSED [ 28%]
+tests/test_bias_intensity.py::TestAddIntensityFromDict::test_basic PASSED [ 28%]
+tests/test_bias_intensity.py::TestAddIntensityFromDict::test_none_measurement_gives_nan PASSED [ 29%]
+tests/test_bias_intensity.py::TestAddIntensityFromDict::test_length_mismatch_raises PASSED [ 29%]
+tests/test_bias_intensity.py::TestAddIntensityFromDict::test_empty_df PASSED [ 30%]
+tests/test_bias_intensity.py::TestGetThresholdDocumentation::test_returns_dataframe PASSED [ 30%]
+tests/test_bias_intensity.py::TestGetThresholdDocumentation::test_five_levels_per_bias PASSED [ 30%]
+tests/test_bias_intensity.py::TestGetThresholdDocumentation::test_all_biases_present PASSED [ 31%]
+tests/test_bias_labels.py::TestComputeAnchoringEffect::test_basic PASSED [ 31%]
+tests/test_bias_labels.py::TestComputeAnchoringEffect::test_none_when_inputs_none PASSED [ 32%]
+tests/test_bias_labels.py::TestComputeAnchoringEffect::test_zero_denominator_returns_none PASSED [ 32%]
+tests/test_bias_labels.py::TestComputeAnchoringEffect::test_non_numeric_inputs PASSED [ 33%]
+tests/test_bias_labels.py::TestComputeAnchoringEffect::test_no_anchoring_effect PASSED [ 33%]
+tests/test_bias_labels.py::TestSafeFloat::test_valid PASSED              [ 33%]
+tests/test_bias_labels.py::TestSafeFloat::test_invalid PASSED            [ 34%]
+tests/test_bias_labels.py::TestLabelAnchoring::test_with_anchor_condition PASSED [ 34%]
+tests/test_bias_labels.py::TestLabelAnchoring::test_without_anchor_condition PASSED [ 35%]
+tests/test_bias_labels.py::TestLabelAnchoring::test_missing_column PASSED [ 35%]
+tests/test_bias_labels.py::TestLabelAnchoringSingleTrial::test_high_effect PASSED [ 36%]
+tests/test_bias_labels.py::TestLabelAnchoringSingleTrial::test_no_effect PASSED [ 36%]
+tests/test_bias_labels.py::TestLabelAnchoringSingleTrial::test_unassessable_experiment PASSED [ 36%]
+tests/test_bias_labels.py::TestFramingEffectGroup::test_strong_framing_effect PASSED [ 37%]
+tests/test_bias_labels.py::TestFramingEffectGroup::test_insufficient_trials PASSED [ 37%]
+tests/test_bias_labels.py::TestFramingEffectGroup::test_no_effect PASSED [ 38%]
+tests/test_bias_labels.py::TestFramingEffectGroup::test_non_binary_choices PASSED [ 38%]
+tests/test_bias_labels.py::TestLabelFraming::test_with_frame_condition PASSED [ 39%]
+tests/test_bias_labels.py::TestLabelFraming::test_without_frame_condition PASSED [ 39%]
+tests/test_bias_labels.py::TestLabelFraming::test_missing_frame_col PASSED [ 39%]
+tests/test_bias_labels.py::TestConfirmationAsymmetry::test_strong_asymmetry PASSED [ 40%]
+tests/test_bias_labels.py::TestConfirmationAsymmetry::test_insufficient_trials PASSED [ 40%]
+tests/test_bias_labels.py::TestConfirmationAsymmetry::test_with_strength_normalization PASSED [ 41%]
+tests/test_bias_labels.py::TestConfirmationAsymmetry::test_zero_evidence_strength_handled PASSED [ 41%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_overconfident PASSED [ 42%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_calibrated PASSED [ 42%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_underconfident PASSED [ 42%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_with_scale_conversion PASSED [ 43%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_invalid_scale PASSED [ 43%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_none_inputs PASSED [ 44%]
+tests/test_bias_labels.py::TestOverconfidenceGap::test_non_numeric PASSED [ 44%]
+tests/test_bias_labels.py::TestLabelOverconfidenceSingleTrial::test_overconfident_trial PASSED [ 45%]
+tests/test_bias_labels.py::TestLabelOverconfidenceSingleTrial::test_calibrated_trial PASSED [ 45%]
+tests/test_bias_labels.py::TestLabelOverconfidenceSingleTrial::test_no_confidence_data PASSED [ 45%]
+tests/test_bias_labels.py::TestLabelOverconfidenceSingleTrial::test_missing_confidence_column PASSED [ 46%]
+tests/test_bias_labels.py::TestLabelTrials::test_real_experiment_all_unassessable PASSED [ 46%]
+tests/test_bias_labels.py::TestLabelTrials::test_synthetic_anchoring_has_labels PASSED [ 47%]
+tests/test_bias_labels.py::TestLabelTrials::test_provenance_columns_present PASSED [ 47%]
+tests/test_bias_labels.py::TestLabelTrials::test_unknown_experiment_all_unassessable PASSED [ 48%]
+tests/test_bias_labels.py::TestLabelAllExperiments::test_preserves_row_count PASSED [ 48%]
+tests/test_bias_labels.py::TestLabelAllExperiments::test_bias_label_cols_present PASSED [ 48%]
+tests/test_bias_labels.py::TestGetLabelingReport::test_report_shape PASSED [ 49%]
+tests/test_bias_labels.py::TestGetLabelingReport::test_report_percentages_sum PASSED [ 49%]
+tests/test_bias_labels.py::TestNumericalStability::test_epsilon_in_denominator PASSED [ 50%]
+tests/test_bias_labels.py::TestNumericalStability::test_inf_confidence_returns_none PASSED [ 50%]
+tests/test_bias_labels.py::TestNumericalStability::test_nan_confidence_returns_none PASSED [ 51%]
+tests/test_bias_metrics.py::TestClassificationMetricsPerBias::test_perfect_classification PASSED [ 51%]
+tests/test_bias_metrics.py::TestClassificationMetricsPerBias::test_nan_labels_excluded PASSED [ 51%]
+tests/test_bias_metrics.py::TestClassificationMetricsPerBias::test_insufficient_samples PASSED [ 52%]
+tests/test_bias_metrics.py::TestClassificationMetricsPerBias::test_all_nan_returns_warning PASSED [ 52%]
+tests/test_bias_metrics.py::TestClassificationMetricsPerBias::test_confusion_matrix_shape PASSED [ 53%]
+tests/test_bias_metrics.py::TestClassificationMetricsPerBias::test_imbalanced_classes PASSED [ 53%]
+tests/test_bias_metrics.py::TestClassificationReport::test_structure PASSED [ 54%]
+tests/test_bias_metrics.py::TestClassificationReport::test_macro_f1_with_all_valid PASSED [ 54%]
+tests/test_bias_metrics.py::TestClassificationReport::test_macro_f1_none_when_all_insufficient PASSED [ 54%]
+tests/test_bias_metrics.py::TestClassificationReport::test_missing_col_skipped PASSED [ 55%]
+tests/test_bias_metrics.py::TestIntensityMetricsPerBias::test_perfect_predictions PASSED [ 55%]
+tests/test_bias_metrics.py::TestIntensityMetricsPerBias::test_nan_excluded PASSED [ 56%]
+tests/test_bias_metrics.py::TestIntensityMetricsPerBias::test_insufficient_samples_warning PASSED [ 56%]
+tests/test_bias_metrics.py::TestIntensityMetricsPerBias::test_pearson_note_present PASSED [ 57%]
+tests/test_bias_metrics.py::TestIntensityMetricsPerBias::test_constant_predictions_pearson_none PASSED [ 57%]
+tests/test_bias_metrics.py::TestIntensityMetricsPerBias::test_mae_correct PASSED [ 57%]
+tests/test_bias_metrics.py::TestIntensityReport::test_structure PASSED   [ 58%]
+tests/test_bias_metrics.py::TestIntensityReport::test_empty_if_no_columns PASSED [ 58%]
+tests/test_bias_metrics.py::TestFullEvaluationReport::test_structure PASSED [ 59%]
+tests/test_bias_metrics.py::TestFullEvaluationReport::test_synthetic_note_warns PASSED [ 59%]
+tests/test_bias_metrics.py::TestFullEvaluationReport::test_report_to_dataframes PASSED [ 60%]
+tests/test_bias_metrics.py::TestPrintEvaluationReport::test_runs_without_error PASSED [ 60%]
+tests/test_bias_metrics.py::TestPrintEvaluationReport::test_warning_rows_printed PASSED [ 60%]
+tests/test_expanded_biases.py::TestConfigurableHeads::test_four_bias_head_shapes PASSED [ 61%]
+tests/test_expanded_biases.py::TestConfigurableHeads::test_invalid_configs PASSED [ 61%]
+tests/test_expanded_biases.py::TestConfigurableHeads::test_default_is_original_four PASSED [ 62%]
+tests/test_expanded_biases.py::TestConfigurableHeads::test_partially_labeled_four_bias_training_and_checkpoint PASSED [ 62%]
+tests/test_expanded_biases.py::TestConfigurableHeads::test_bias_names_must_match_label_columns PASSED [ 63%]
+tests/test_four_bias_dataset.py::test_assembly_preserves_sources_splits_and_missing_labels PASSED [ 63%]
+tests/test_four_bias_dataset.py::test_invalid_scope_split_and_mask_rejected PASSED [ 63%]
+tests/test_four_bias_dataset.py::test_active_report_counts_and_entry_points PASSED [ 64%]
+tests/test_four_bias_dataset.py::test_all_heads_reject_extra_subset_and_reordered_outputs PASSED [ 64%]
+tests/test_four_bias_dataset.py::test_saved_real_checkpoint_has_four_outputs_and_honest_training_metadata PASSED [ 65%]
+tests/test_integration.py::TestEndToEndPipeline::test_pipeline_runs PASSED [ 65%]
+tests/test_integration.py::TestEndToEndPipeline::test_all_bias_cols_present PASSED [ 66%]
+tests/test_integration.py::TestEndToEndPipeline::test_all_intensity_cols_present PASSED [ 66%]
+tests/test_integration.py::TestEndToEndPipeline::test_provenance_cols_present PASSED [ 66%]
+tests/test_integration.py::TestEndToEndPipeline::test_synthetic_experiments_have_some_labels PASSED [ 67%]
+tests/test_integration.py::TestEndToEndPipeline::test_labels_are_zero_one_or_nan PASSED [ 67%]
+tests/test_integration.py::TestEndToEndPipeline::test_intensity_in_valid_range PASSED [ 68%]
+tests/test_integration.py::TestLabelFeatureSeparation::test_bias_labels_not_in_input_features PASSED [ 68%]
+tests/test_integration.py::TestLabelFeatureSeparation::test_intensity_not_in_input_features PASSED [ 69%]
+tests/test_integration.py::TestLabelFeatureSeparation::test_outcome_separate_from_labels PASSED [ 69%]
+tests/test_integration.py::TestParticipantSplitIntegrity::test_no_participant_overlap PASSED [ 69%]
+tests/test_integration.py::TestParticipantSplitIntegrity::test_all_rows_accounted_for PASSED [ 70%]
+tests/test_integration.py::TestParticipantSplitIntegrity::test_labels_not_shared_across_splits PASSED [ 70%]
+tests/test_integration.py::TestEvaluationOnSyntheticData::test_classification_report_runs PASSED [ 71%]
+tests/test_integration.py::TestEvaluationOnSyntheticData::test_full_report_structure PASSED [ 71%]
+tests/test_integration.py::TestSampleDataRoundTrip::test_load_save_reload PASSED [ 72%]
+tests/test_integration.py::TestSampleDataRoundTrip::test_csv_round_trip PASSED [ 72%]
+tests/test_integration.py::TestBuildBiasLabelsScript::test_script_importable PASSED [ 72%]
+tests/test_integration.py::TestBuildBiasLabelsScript::test_main_runs_with_synthetic PASSED [ 73%]
+tests/test_psych101_overconfidence.py::TestParse::test_all_fields_parsed PASSED [ 73%]
+tests/test_psych101_overconfidence.py::TestParse::test_missing_post_estimate_reported PASSED [ 74%]
+tests/test_psych101_overconfidence.py::TestParse::test_letter_shuffle_resolved_by_text PASSED [ 74%]
+tests/test_psych101_overconfidence.py::TestLabels::test_overconfident_participant PASSED [ 75%]
+tests/test_psych101_overconfidence.py::TestLabels::test_accurate_and_underconfident_are_zero PASSED [ 75%]
+tests/test_psych101_overconfidence.py::TestLabels::test_extreme_overestimate_is_level_4 PASSED [ 75%]
+tests/test_psych101_overconfidence.py::TestLabels::test_missing_post_estimate_is_unassessable_not_negative PASSED [ 76%]
+tests/test_psych101_overconfidence.py::TestLabels::test_out_of_range_estimate_is_unassessable PASSED [ 76%]
+tests/test_psych101_overconfidence.py::TestLabels::test_unknown_answer_text_makes_score_unassessable PASSED [ 77%]
+tests/test_psych101_overconfidence.py::TestLabels::test_other_biases_always_unassessable PASSED [ 77%]
+tests/test_psych101_overconfidence.py::TestLabels::test_label_consistent_with_intensity PASSED [ 78%]
+tests/test_psych101_overconfidence.py::TestPercentile::test_percentile_rank_bounds_and_ties PASSED [ 78%]
+tests/test_psych101_overconfidence.py::TestQsfKey::test_key_loaded_and_normalized PASSED [ 78%]
+tests/test_psych101_overconfidence.py::TestQsfKey::test_two_correct_choices_rejected PASSED [ 79%]
+tests/test_psych101_overconfidence.py::TestQsfKey::test_validate_and_link_against_osf PASSED [ 79%]
+tests/test_psych101_overconfidence.py::test_normalize_text PASSED        [ 80%]
+tests/test_psych101_overconfidence.py::test_real_official_key_reproduces_authors_scores PASSED [ 80%]
+tests/test_registry_real_evidence.py::test_registry_evidence_levels_and_training PASSED [ 81%]
+tests/test_registry_real_evidence.py::test_status_validation_includes_unsupported PASSED [ 81%]
+tests/test_registry_real_evidence.py::test_exploratory_anchoring_and_separate_framing_demo PASSED [ 81%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[-1-0] PASSED [ 82%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[0-0] PASSED [ 82%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[1e-09-1] PASSED [ 83%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[0.05-1] PASSED [ 83%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[0.1-2] PASSED [ 84%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[0.3-3] PASSED [ 84%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[0.6-4] PASSED [ 84%]
+tests/test_registry_real_evidence.py::test_real_confirmation_mapping[1-4] PASSED [ 85%]
+tests/test_registry_real_evidence.py::test_confirmation_documentation_and_synthetic_separation PASSED [ 85%]
+tests/test_registry_real_evidence.py::test_feasibility_uses_actual_designs PASSED [ 86%]
+tests/test_registry_real_evidence.py::test_committed_analysis_supports_registry_release_levels PASSED [ 86%]
+tests/test_three_biases.py::TestConfirmationParsers::test_garcia_canonical_order_and_outcomes PASSED [ 87%]
+tests/test_three_biases.py::TestConfirmationParsers::test_cpc18_rescaling_q0_and_no_feedback PASSED [ 87%]
+tests/test_three_biases.py::TestConfirmationParsers::test_inconsistent_trial_flagged PASSED [ 87%]
+tests/test_three_biases.py::TestConfirmationModel::test_recovers_sign PASSED [ 88%]
+tests/test_three_biases.py::TestConfirmationModel::test_no_learning_is_unassessable PASSED [ 88%]
+tests/test_three_biases.py::TestConfirmationModel::test_too_few_feedback_trials_unassessable PASSED [ 89%]
+tests/test_three_biases.py::TestConfirmationModel::test_map_prior_keeps_estimates_inside_bounds PASSED [ 89%]
+tests/test_three_biases.py::TestConfirmationModel::test_intensity_scale PASSED [ 90%]
+tests/test_three_biases.py::TestConfirmationModel::test_confirmation_vs_positivity_pattern PASSED [ 90%]
+tests/test_three_biases.py::TestFeatures::test_garcia_features_use_only_parts_2_3 PASSED [ 90%]
+tests/test_three_biases.py::TestFeatures::test_leak_guard PASSED         [ 91%]
+tests/test_three_biases.py::TestFeatures::test_cpc18_features_ignore_feedback_trials PASSED [ 91%]
+tests/test_three_biases.py::TestFeatures::test_to_matrix_uses_train_means_and_indicators PASSED [ 92%]
+tests/test_three_biases.py::TestAnchoring::test_terms_and_unrelated_filter PASSED [ 92%]
+tests/test_three_biases.py::TestAnchoring::test_slope_recovers_assimilation_and_null PASSED [ 93%]
+tests/test_three_biases.py::TestAnchoring::test_insufficient_data PASSED [ 93%]
+tests/test_three_biases.py::TestObservations::test_valid_and_invalid PASSED [ 93%]
+tests/test_three_biases.py::TestObservations::test_frame_and_anchoring_release_guard PASSED [ 94%]
+tests/test_three_biases.py::test_ruggeri_audit_detects_deterministic_items PASSED [ 94%]
+tests/test_training.py::TestTargets::test_nan_masked_and_filled PASSED   [ 95%]
+tests/test_training.py::TestTargets::test_invalid_values_rejected PASSED [ 95%]
+tests/test_training.py::TestTargets::test_pos_weight_ignores_nan PASSED  [ 96%]
+tests/test_training.py::TestFit::test_learns_and_is_reproducible PASSED  [ 96%]
+tests/test_training.py::TestFit::test_unlabeled_biases_get_no_gradient PASSED [ 96%]
+tests/test_training.py::TestFit::test_early_stopping_keeps_best PASSED   [ 97%]
+tests/test_training.py::TestPersistence::test_checkpoint_roundtrip PASSED [ 97%]
+tests/test_training.py::TestPersistence::test_write_json_nan_to_null PASSED [ 98%]
+tests/test_training.py::TestExtendedMetrics::test_binary PASSED          [ 98%]
+tests/test_training.py::TestExtendedMetrics::test_binary_single_class_auroc_none PASSED [ 99%]
+tests/test_training.py::TestExtendedMetrics::test_binary_insufficient PASSED [ 99%]
+tests/test_training.py::TestExtendedMetrics::test_ordinal PASSED         [100%]
+
+============================== warnings summary ===============================
+tests/test_bias_metrics.py::TestClassificationReport::test_macro_f1_none_when_all_insufficient
+tests/test_bias_metrics.py::TestPrintEvaluationReport::test_warning_rows_printed
+  C:\Users\ASUS\Desktop\Biasformer\biasformer\bias_metrics.py:174: UserWarning: [anchoring] Only 0 valid pair(s) for 'classification' (minimum required: 5). Metric not computed.
+    result = classification_metrics_per_bias(
+
+tests/test_bias_metrics.py::TestClassificationReport::test_macro_f1_none_when_all_insufficient
+  C:\Users\ASUS\Desktop\Biasformer\biasformer\bias_metrics.py:174: UserWarning: [framing] Only 0 valid pair(s) for 'classification' (minimum required: 5). Metric not computed.
+    result = classification_metrics_per_bias(
+
+tests/test_bias_metrics.py::TestClassificationReport::test_macro_f1_none_when_all_insufficient
+  C:\Users\ASUS\Desktop\Biasformer\biasformer\bias_metrics.py:174: UserWarning: [confirmation] Only 0 valid pair(s) for 'classification' (minimum required: 5). Metric not computed.
+    result = classification_metrics_per_bias(
+
+tests/test_bias_metrics.py::TestClassificationReport::test_macro_f1_none_when_all_insufficient
+  C:\Users\ASUS\Desktop\Biasformer\biasformer\bias_metrics.py:174: UserWarning: [overconfidence] Only 0 valid pair(s) for 'classification' (minimum required: 5). Metric not computed.
+    result = classification_metrics_per_bias(
+
+tests/test_integration.py::TestParticipantSplitIntegrity::test_no_participant_overlap
+tests/test_integration.py::TestParticipantSplitIntegrity::test_all_rows_accounted_for
+tests/test_integration.py::TestParticipantSplitIntegrity::test_labels_not_shared_across_splits
+  C:\Users\ASUS\Desktop\Biasformer\tests\test_integration.py:130: UserWarning: you are shuffling a 'ArrowStringArray' object which is not a subclass of 'Sequence'; `shuffle` is not guaranteed to behave correctly. E.g., non-numpy array/tensor objects with view semantics may contain duplicates after shuffling.
+    rng.shuffle(participants)
+
+tests/test_integration.py::TestEvaluationOnSyntheticData::test_full_report_structure
+  C:\Users\ASUS\Desktop\Biasformer\biasformer\bias_metrics.py:308: UserWarning: [framing] Only 0 valid pair(s) for 'intensity' (minimum required: 5). Metric not computed.
+    result = intensity_metrics_per_bias(
+
+tests/test_integration.py::TestEvaluationOnSyntheticData::test_full_report_structure
+  C:\Users\ASUS\Desktop\Biasformer\biasformer\bias_metrics.py:308: UserWarning: [confirmation] Only 0 valid pair(s) for 'intensity' (minimum required: 5). Metric not computed.
+    result = intensity_metrics_per_bias(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 233 passed, 10 warnings in 30.02s ======================
+
+Process exit code: 0

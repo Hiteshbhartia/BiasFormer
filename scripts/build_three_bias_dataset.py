@@ -1,7 +1,7 @@
 """
 scripts/build_three_bias_dataset.py
 ===================================
-REAL-DATA investigation and labeling for anchoring, framing and
+Source evidence for build_four_bias_dataset.py: anchoring, framing and
 confirmation bias (Person 4).
 
 * Confirmation bias - participant labels from complete-feedback learning
