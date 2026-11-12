@@ -5,14 +5,25 @@ Single source of truth for the Person 4 bias library: which biases exist,
 their evidential status, measurement, 0-4 intensity definition, the fields
 that must never be model inputs, and the candidate feasibility matrix.
 
-Status values
--------------
-``real``        labels are produced from real Psych-101 data and validated
+Status values (``status``: the strongest REAL-data evidence for the bias)
+------------------------------------------------------------------------
+``real``        participant-level labels are produced from real Psych-101
+                data and validated
 ``synthetic``   operationalization implemented and unit-tested, but no
                 Psych-101 experiment provides the required design
 ``population``  effect measurable across participants, participant-level
                 labels too unreliable to be released as targets
 ``rejected``    not implemented (see feasibility matrix)
+
+Three further fields keep the levels of evidence apart:
+
+``real_data_level``  ``individual`` | ``population_only`` | ``unsupported``
+``training_status``  what predictive training on REAL labels exists - never
+                     "trained" unless a real-data run produced metrics; a
+                     placeholder-encoder baseline is labelled as such
+``synthetic_module`` the synthetic-demo operationalization that remains in
+                     ``bias_labels`` (its thresholds are ``thresholds`` only
+                     when the bias has no real participant-level measure)
 
 Common meaning of the 0-4 intensity scale
 -----------------------------------------
@@ -41,7 +52,7 @@ from dataclasses import asdict, dataclass, field
 
 from biasformer.bias_intensity import (
     ANCHORING_THRESHOLDS,
-    CONFIRMATION_THRESHOLDS,
+    CONFIRMATION_LEARNING_THRESHOLDS,
     CONJUNCTION_THRESHOLDS,
     FRAMING_THRESHOLDS,
     OPTIMISM_THRESHOLDS,
@@ -67,6 +78,9 @@ class BiasSpec:
     module: str
     reliability: str
     references: tuple[str, ...] = field(default_factory=tuple)
+    real_data_level: str = "unsupported"
+    training_status: str = "not_trained"
+    synthetic_module: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -173,21 +187,33 @@ REGISTRY: dict[str, BiasSpec] = {
 #: The first four keep their original order for backward compatibility.
 EXTENDED_BIAS_NAMES: list[str] = ["anchoring", "framing", "confirmation", "overconfidence",
                                   "optimism", "conjunction_fallacy"]
-REAL_DATA_BIASES: list[str] = [b for b, s in REGISTRY.items() if s.status == "real"]
+#: Biases whose real labels are built by ``build_expanded_bias_dataset.py`` and
+#: trained/evaluated by ``train_real_bias.py``.  Confirmation has real labels too
+#: but its own pipeline (``build_three_bias_dataset.py`` / ``train_three_bias.py``),
+#: so it is listed in ``REAL_LABEL_BIASES`` only.
+THREE_BIAS_PIPELINE: tuple[str, ...] = ("confirmation",)
+REAL_DATA_BIASES: list[str] = [b for b, s in REGISTRY.items()
+                               if s.status == "real" and b not in THREE_BIAS_PIPELINE]
+#: Every bias with released participant-level labels from real data.
+REAL_LABEL_BIASES: list[str] = [b for b, s in REGISTRY.items() if s.real_data_level == "individual"]
+#: Biases with a real-data population-level effect but no individual labels.
+POPULATION_ONLY_BIASES: list[str] = [b for b, s in REGISTRY.items() if s.real_data_level == "population_only"]
 
 
 def intensity_documentation() -> list[dict]:
     """Rows (bias, level, level name, condition, behavioural meaning)."""
     rows = []
     for b, s in REGISTRY.items():
-        if s.status == "population":
+        if b not in EXTENDED_BIAS_NAMES:  # no model output (e.g. recency)
             continue
         t = s.thresholds
         conds = (f"value < {t[0]:g}", f"{t[0]:g} ≤ value < {t[1]:g}", f"{t[1]:g} ≤ value < {t[2]:g}",
                  f"{t[2]:g} ≤ value < {t[3]:g}", f"value ≥ {t[3]:g}")
+        source = "real" if s.real_data_level == "individual" else "synthetic"
         for lvl in range(5):
-            rows.append({"bias": b, "status": s.status, "level": lvl, "level_name": LEVEL_NAMES[lvl],
-                         "condition": conds[lvl], "behavioural_meaning": s.level_meaning[lvl]})
+            rows.append({"bias": b, "status": s.status, "intensity_source": source, "level": lvl,
+                         "level_name": LEVEL_NAMES[lvl], "condition": conds[lvl],
+                         "behavioural_meaning": s.level_meaning[lvl]})
     return rows
 
 
