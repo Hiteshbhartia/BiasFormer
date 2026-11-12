@@ -1,0 +1,326 @@
+{
+  "data_source": "synthetic",
+  "note": "ALL DATA IS SYNTHETIC (data/sample/synthetic_trials.csv). Nothing here is evidence about real human behaviour.",
+  "n_trials": 41,
+  "n_participants": 13,
+  "label_report": [
+    {
+      "experiment": "synthetic/anchoring_demo",
+      "bias": "bias_anchoring",
+      "n_total": 9,
+      "n_labeled": 6,
+      "n_positive": 6,
+      "n_negative": 0,
+      "n_unassessable": 3,
+      "pct_labeled": 66.67
+    },
+    {
+      "experiment": "synthetic/anchoring_demo",
+      "bias": "bias_framing",
+      "n_total": 9,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 9,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/anchoring_demo",
+      "bias": "bias_confirmation",
+      "n_total": 9,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 9,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/anchoring_demo",
+      "bias": "bias_overconfidence",
+      "n_total": 9,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 9,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/confirmation_demo",
+      "bias": "bias_anchoring",
+      "n_total": 8,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 8,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/confirmation_demo",
+      "bias": "bias_framing",
+      "n_total": 8,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 8,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/confirmation_demo",
+      "bias": "bias_confirmation",
+      "n_total": 8,
+      "n_labeled": 8,
+      "n_positive": 8,
+      "n_negative": 0,
+      "n_unassessable": 0,
+      "pct_labeled": 100.0
+    },
+    {
+      "experiment": "synthetic/confirmation_demo",
+      "bias": "bias_overconfidence",
+      "n_total": 8,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 8,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/framing_demo",
+      "bias": "bias_anchoring",
+      "n_total": 12,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 12,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/framing_demo",
+      "bias": "bias_framing",
+      "n_total": 12,
+      "n_labeled": 12,
+      "n_positive": 12,
+      "n_negative": 0,
+      "n_unassessable": 0,
+      "pct_labeled": 100.0
+    },
+    {
+      "experiment": "synthetic/framing_demo",
+      "bias": "bias_confirmation",
+      "n_total": 12,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 12,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/framing_demo",
+      "bias": "bias_overconfidence",
+      "n_total": 12,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 12,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/overconfidence_demo",
+      "bias": "bias_anchoring",
+      "n_total": 12,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 12,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/overconfidence_demo",
+      "bias": "bias_framing",
+      "n_total": 12,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 12,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/overconfidence_demo",
+      "bias": "bias_confirmation",
+      "n_total": 12,
+      "n_labeled": 0,
+      "n_positive": 0,
+      "n_negative": 0,
+      "n_unassessable": 12,
+      "pct_labeled": 0.0
+    },
+    {
+      "experiment": "synthetic/overconfidence_demo",
+      "bias": "bias_overconfidence",
+      "n_total": 12,
+      "n_labeled": 12,
+      "n_positive": 0,
+      "n_negative": 12,
+      "n_unassessable": 0,
+      "pct_labeled": 100.0
+    }
+  ],
+  "split_sizes": {
+    "train": 22,
+    "val": 13,
+    "test": 6
+  },
+  "torch_available": true,
+  "untrained_head_forward_pass_on_random_hidden_states": {
+    "cls_loss": 1.0973368883132935,
+    "int_loss": 4.094202518463135,
+    "total_loss": 3.1444382667541504,
+    "n_valid_cls_labels": 13,
+    "n_valid_int_labels": 6,
+    "cls_probs_sample": [
+      0.4000357389450073,
+      0.6491750478744507,
+      0.8874263763427734,
+      0.6186130046844482
+    ],
+    "int_preds_sample": [
+      0,
+      3,
+      4,
+      2
+    ]
+  },
+  "evaluation_with_simulated_predictions": {
+    "data_source": "synthetic",
+    "classification": {
+      "per_bias": [
+        {
+          "bias": "anchoring",
+          "precision": 1.0,
+          "recall": 0.8333,
+          "f1": 0.9091,
+          "support": 6,
+          "n_valid": 6,
+          "n_positive": 6,
+          "n_negative": 0,
+          "confusion_matrix": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "warning": null
+        },
+        {
+          "bias": "framing",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 12,
+          "n_valid": 12,
+          "n_positive": 12,
+          "n_negative": 0,
+          "confusion_matrix": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              12
+            ]
+          ],
+          "warning": null
+        },
+        {
+          "bias": "confirmation",
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 8,
+          "n_valid": 8,
+          "n_positive": 8,
+          "n_negative": 0,
+          "confusion_matrix": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "warning": null
+        },
+        {
+          "bias": "overconfidence",
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "support": 12,
+          "n_valid": 12,
+          "n_positive": 0,
+          "n_negative": 12,
+          "confusion_matrix": [
+            [
+              11,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "warning": null
+        }
+      ],
+      "macro_f1": 0.7273,
+      "n_biases_evaluated": 4
+    },
+    "intensity": [
+      {
+        "bias": "anchoring",
+        "mae": 0.16666666666666666,
+        "ordinal_accuracy": 0.8333,
+        "spearman_r": 0.95,
+        "spearman_p": 0.0037,
+        "pearson_r": 0.9135,
+        "pearson_p": 0.0109,
+        "n_valid": 6,
+        "pearson_note": "Pearson correlation assumes interval scale; treat with caution for ordinal data.",
+        "warning": null
+      },
+      {
+        "value": null,
+        "n_valid": 0,
+        "warning": "[framing] Only 0 valid pair(s) for 'intensity' (minimum required: 5). Metric not computed.",
+        "bias": "framing"
+      },
+      {
+        "value": null,
+        "n_valid": 0,
+        "warning": "[confirmation] Only 0 valid pair(s) for 'intensity' (minimum required: 5). Metric not computed.",
+        "bias": "confirmation"
+      },
+      {
+        "bias": "overconfidence",
+        "mae": 0.4166666666666667,
+        "ordinal_accuracy": 0.5833,
+        "spearman_r": null,
+        "spearman_p": null,
+        "pearson_r": null,
+        "pearson_p": null,
+        "n_valid": 12,
+        "pearson_note": "Pearson correlation assumes interval scale; treat with caution for ordinal data.",
+        "warning": null
+      }
+    ],
+    "data_source_note": "IMPORTANT: These metrics are computed on SYNTHETIC demonstration data. They do not represent performance on real human participants and cannot be cited as evidence of scientific validity.",
+    "prediction_source": "SIMULATED predictor, NOT a trained model: each valid binary label is flipped with probability 0.2 and each valid intensity gets uniform integer noise in {-1,0,+1} (seed 42). These metrics only exercise the metric code."
+  }
+}

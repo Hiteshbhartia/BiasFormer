@@ -219,6 +219,9 @@ def step7_forward_pass_and_loss(labeled: pd.DataFrame) -> dict | None:
         # Simulate encoder output (random hidden states)
         hidden = torch.randn(batch_size, HIDDEN_DIM, generator=rng)
 
+        # Seed the global RNG too: BiasHead weight initialisation uses it,
+        # and without this the reported demo losses change on every run.
+        torch.manual_seed(RANDOM_SEED)
         head = BiasHead(hidden_dim=HIDDEN_DIM, intensity_mode="ordinal")
         head.eval()
 
@@ -314,6 +317,12 @@ def step8_evaluate(labeled: pd.DataFrame, output_dir: Path) -> dict:
         y_pred_int_df=pred_int,
         data_source="synthetic",
     )
+    report["prediction_source"] = (
+        "SIMULATED predictor, NOT a trained model: each valid binary label is "
+        "flipped with probability 0.2 and each valid intensity gets uniform "
+        "integer noise in {-1,0,+1} (seed 42). These metrics only exercise the "
+        "metric code."
+    )
 
     print_evaluation_report(report)
 
@@ -365,6 +374,31 @@ def main(argv: list[str] | None = None) -> None:
     torch_available = step6_instantiate_heads()
     forward_result = step7_forward_pass_and_loss(labeled)
     eval_report = step8_evaluate(labeled, args.output_dir)
+
+    summary = {
+        "data_source": "synthetic",
+        "note": "ALL DATA IS SYNTHETIC (data/sample/synthetic_trials.csv). Nothing here is evidence about real human behaviour.",
+        "n_trials": int(len(labeled)),
+        "n_participants": int(labeled["participant"].nunique()),
+        "label_report": get_labeling_report(labeled).to_dict(orient="records"),
+        "split_sizes": {"train": int(len(train_df)), "val": int(len(val_df)), "test": int(len(test_df))},
+        "torch_available": bool(torch_available),
+        "untrained_head_forward_pass_on_random_hidden_states": forward_result,
+        "evaluation_with_simulated_predictions": eval_report,
+    }
+    def _clean(o):  # strict JSON: NaN/inf -> null, numpy scalars -> Python
+        if hasattr(o, "item") and not isinstance(o, (list, dict)):
+            o = o.item()
+        if isinstance(o, float):
+            return o if np.isfinite(o) else None
+        if isinstance(o, dict):
+            return {k: _clean(v) for k, v in o.items()}
+        if isinstance(o, (list, tuple)):
+            return [_clean(v) for v in o]
+        return o
+
+    (args.output_dir / "demo_summary.json").write_text(
+        json.dumps(_clean(summary), indent=2, allow_nan=False), encoding="utf-8")
 
     print("\n" + "=" * 70)
     print("Demo Complete!")

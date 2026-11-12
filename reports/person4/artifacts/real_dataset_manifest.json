@@ -1,0 +1,178 @@
+{
+  "data_source": "real",
+  "experiment": "jansen2021dunningkruger/exp1.csv",
+  "inputs": {
+    "psych101_jsonl": "data\\psych101\\prompts_training.jsonl",
+    "psych101_sha256": "7a370a94084acd6f73f20d6559214683cfadcab8a1f69e369df285ba75ccef01",
+    "psych101_lines": 60092,
+    "osf_csv_sha256": "33113f102a5ab65a235fe3332b9c756ec8d67ed61e164a740615b3534c4d13a3",
+    "qsf_sha256": "ff4da3ed571f3bde6cca6ff2171f6aec5deee83049c49a5d447570cb9cef4dc5"
+  },
+  "answer_key_validation": {
+    "n_rows": 3515,
+    "n_exact_agreement": 3515,
+    "agreement_rate": 1.0,
+    "columns_used": [
+      "Q1",
+      "Q2",
+      "Q3",
+      "Q4",
+      "Q5",
+      "Q6",
+      "Q7",
+      "Q8",
+      "Q9",
+      "Q10",
+      "Q11",
+      "Q12",
+      "Q13",
+      "Q14",
+      "Q15",
+      "Q16",
+      "Q17",
+      "Q18",
+      "Q19",
+      "Q20",
+      "SC0"
+    ]
+  },
+  "osf_cross_check": {
+    "n_psych101_participants": 3192,
+    "n_osf_rows": 3515,
+    "n_linked_exact_fingerprint": 3192,
+    "n_linked_but_fingerprint_not_unique": 2,
+    "n_unmatched": 0,
+    "n_linked_with_score_equal_SC0": 3192
+  },
+  "parse_issue_participants": 0,
+  "split_method": "run_pipeline.participant_held_out_split",
+  "split_params": {
+    "train_frac": 0.8,
+    "val_frac": 0.1,
+    "seed": 42
+  },
+  "feature_cols": [
+    "answer_q01",
+    "answer_q02",
+    "answer_q03",
+    "answer_q04",
+    "answer_q05",
+    "answer_q06",
+    "answer_q07",
+    "answer_q08",
+    "answer_q09",
+    "answer_q10",
+    "answer_q11",
+    "answer_q12",
+    "answer_q13",
+    "answer_q14",
+    "answer_q15",
+    "answer_q16",
+    "answer_q17",
+    "answer_q18",
+    "answer_q19",
+    "answer_q20"
+  ],
+  "excluded_from_features": [
+    "abs_post",
+    "abs_pre",
+    "actual_percentile",
+    "actual_score",
+    "bias_anchoring",
+    "bias_anchoring_intensity",
+    "bias_confirmation",
+    "bias_confirmation_intensity",
+    "bias_framing",
+    "bias_framing_intensity",
+    "bias_overconfidence",
+    "bias_overconfidence_intensity",
+    "diff_other_post",
+    "diff_other_pre",
+    "diff_self_post",
+    "diff_self_pre",
+    "n_answered",
+    "overconfidence_gap_raw",
+    "overestimation_pre_raw",
+    "overplacement_post_raw",
+    "rel_post",
+    "rel_pre"
+  ],
+  "label_distribution": {
+    "all": {
+      "n_participants": 3192,
+      "n_labeled_overconfidence": 3192,
+      "n_positive": 2127,
+      "n_negative": 1065,
+      "intensity_counts": {
+        "0": 1065,
+        "1": 318,
+        "2": 654,
+        "3": 672,
+        "4": 483
+      },
+      "mean_actual_score": 10.19548872180451,
+      "mean_post_estimate": 12.506578947368421,
+      "mean_gap": 0.1155545112781955
+    },
+    "train": {
+      "n_participants": 2553,
+      "n_labeled_overconfidence": 2553,
+      "n_positive": 1698,
+      "n_negative": 855,
+      "intensity_counts": {
+        "0": 855,
+        "1": 250,
+        "2": 520,
+        "3": 542,
+        "4": 386
+      },
+      "mean_actual_score": 10.206815511163338,
+      "mean_post_estimate": 12.517038777908343,
+      "mean_gap": 0.11551116333725028
+    },
+    "val": {
+      "n_participants": 319,
+      "n_labeled_overconfidence": 319,
+      "n_positive": 210,
+      "n_negative": 109,
+      "intensity_counts": {
+        "0": 109,
+        "1": 32,
+        "2": 71,
+        "3": 57,
+        "4": 50
+      },
+      "mean_actual_score": 10.191222570532915,
+      "mean_post_estimate": 12.438871473354231,
+      "mean_gap": 0.11238244514106584
+    },
+    "test": {
+      "n_participants": 320,
+      "n_labeled_overconfidence": 320,
+      "n_positive": 219,
+      "n_negative": 101,
+      "intensity_counts": {
+        "0": 101,
+        "1": 36,
+        "2": 63,
+        "3": 73,
+        "4": 47
+      },
+      "mean_actual_score": 10.109375,
+      "mean_post_estimate": 12.490625,
+      "mean_gap": 0.1190625
+    }
+  },
+  "biases_assessable": {
+    "overconfidence": true,
+    "anchoring": false,
+    "framing": false,
+    "confirmation": false
+  },
+  "outputs": [
+    "jansen_overconfidence_participants.parquet",
+    "jansen_overconfidence_participants.csv",
+    "jansen_trials.parquet",
+    "manifest.json"
+  ]
+}

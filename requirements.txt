@@ -8,11 +8,14 @@ scikit-learn>=1.2
 pyarrow>=12.0          # required for Parquet I/O (pd.read_parquet / to_parquet)
                        # fastparquet is an alternative but is NOT tested in this project
 
-# Optional — required only for model heads and loss functions (bias_heads.py, bias_losses.py)
-# torch>=2.0           # uncomment and install from https://pytorch.org/get-started/locally/
+# Model heads, losses and training (bias_heads.py, bias_losses.py, training.py,
+# scripts/train_real_bias.py).  CPU wheels are sufficient; for GPU builds see
+# https://pytorch.org/get-started/locally/
+torch>=2.0
 
 # Development / testing
 pytest>=7.0
 
-# Person 1 pipeline (not required for Person 4 module)
+# Person 1 pipeline (not required for Person 4 module; Person 4's real-data
+# pipeline downloads Psych-101 directly via scripts/download_real_data.py)
 # datasets>=2.0        # HuggingFace datasets for downloading Psych-101

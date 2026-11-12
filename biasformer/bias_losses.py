@@ -77,7 +77,13 @@ class MaskedBCEWithLogitsLoss(nn.Module):
         super().__init__()
         if reduction not in {"mean", "sum", "none"}:
             raise ValueError(f"reduction must be 'mean', 'sum', or 'none'; got {reduction!r}")
-        self.pos_weight = pos_weight
+        # Registered as a buffer so that ``module.to(device)`` moves it with
+        # the rest of the model (a plain attribute would stay on the CPU and
+        # cause a device-mismatch error on GPU).
+        self.register_buffer(
+            "pos_weight",
+            None if pos_weight is None else torch.as_tensor(pos_weight, dtype=torch.float32),
+        )
         self.reduction = reduction
 
     def forward(
@@ -115,8 +121,10 @@ class MaskedBCEWithLogitsLoss(nn.Module):
         n_valid = mask.float().sum()
         if n_valid == 0:
             # No valid labels in this batch; return zero loss with zero gradient
-            logger.warning("MaskedBCEWithLogitsLoss: batch has no valid labels.")
-            return torch.tensor(0.0, device=logits.device, requires_grad=True)
+            logger.debug("MaskedBCEWithLogitsLoss: batch has no valid labels.")
+            # Zero loss that stays connected to the graph (zero gradients,
+            # no error on .backward(), correct device/dtype).
+            return (logits * 0.0).sum()
 
         total = element_loss.sum()
         if self.reduction == "mean":
@@ -158,8 +166,10 @@ class MaskedMSELoss(nn.Module):
 
         n_valid = mask.float().sum()
         if n_valid == 0:
-            logger.warning("MaskedMSELoss: batch has no valid targets.")
-            return torch.tensor(0.0, device=predictions.device, requires_grad=True)
+            logger.debug("MaskedMSELoss: batch has no valid targets.")
+            # Zero loss that stays connected to the graph (zero gradients,
+            # no error on .backward(), correct device/dtype).
+            return (predictions * 0.0).sum()
 
         total = element_loss.sum()
         if self.reduction == "mean":
@@ -191,8 +201,10 @@ class MaskedMAELoss(nn.Module):
 
         n_valid = mask.float().sum()
         if n_valid == 0:
-            logger.warning("MaskedMAELoss: batch has no valid targets.")
-            return torch.tensor(0.0, device=predictions.device, requires_grad=True)
+            logger.debug("MaskedMAELoss: batch has no valid targets.")
+            # Zero loss that stays connected to the graph (zero gradients,
+            # no error on .backward(), correct device/dtype).
+            return (predictions * 0.0).sum()
 
         total = element_loss.sum()
         if self.reduction == "mean":
@@ -206,19 +218,23 @@ class MaskedMAELoss(nn.Module):
 
 
 class MaskedOrdinalLoss(nn.Module):
-    """Ordinal cross-entropy loss using the CORN (cumulative ordinal) formulation.
+    """Cumulative-link (extended binary) ordinal loss with missing-label masking.
 
-    The ordinal head outputs K−1 logits (where K = 5 for 0–4 intensity
-    levels). Each logit represents the log-odds of the target being in the
-    k-th or higher class. The cumulative probability is:
+    The ordinal head outputs K−1 logits (K = 5 for the 0–4 intensity scale).
+    Logit k is the log-odds that the target EXCEEDS level k:
 
-        P(y ≥ k) = sigmoid(logit_k)
+        P(y > k) = sigmoid(logit_k),   k = 0 … K−2
 
-    The probability of a specific class is:
-        P(y = k) = P(y ≥ k) − P(y ≥ k+1)   for k < K
-        P(y = K−1) = P(y ≥ K−1)
+    The loss is the sum over thresholds of binary cross-entropy between
+    sigmoid(logit_k) and the indicator [y > k] (Li & Lin 2007; Niu et al.
+    2016; Cao, Mirjalili & Raschka 2020 "CORAL").  Combined with the
+    rank-consistent BiasIntensityHead the predicted cumulative probabilities
+    are monotone in k.
 
-    This formulation enforces ordinal ordering of predicted probabilities.
+    Numerical note: the loss is computed from LOGITS with
+    ``binary_cross_entropy_with_logits`` (log-sum-exp stable).  Applying
+    sigmoid first and then ``binary_cross_entropy`` saturates and yields
+    exactly zero gradient for confidently wrong predictions.
 
     Parameters
     ----------
@@ -228,8 +244,9 @@ class MaskedOrdinalLoss(nn.Module):
 
     References
     ----------
-    Shah, A.K. et al. (2021). CORN: Conditional Ordinal Regression with
-    Neural Networks. NeurIPS 2021.
+    Cao, W., Mirjalili, V., & Raschka, S. (2020). Rank consistent ordinal
+    regression for neural networks with application to age estimation.
+    Pattern Recognition Letters, 140, 325-331.
     """
 
     def __init__(self, n_classes: int = 5, reduction: str = "mean") -> None:
@@ -260,9 +277,6 @@ class MaskedOrdinalLoss(nn.Module):
             f"Expected {self.n_thresholds} threshold logits, got {n_thresholds}"
         )
 
-        # Cumulative probabilities P(y >= k) = sigmoid(logit_k)
-        cum_probs = torch.sigmoid(logits)  # (batch, n_biases, n_thresholds)
-
         # Build ordinal one-hot encoding from integer targets
         # targets_clipped: safe for indexing even in masked positions
         targets_clipped = targets.clamp(0, self.n_classes - 1).long()
@@ -277,8 +291,8 @@ class MaskedOrdinalLoss(nn.Module):
         gt_cum = (targets_exp > k_range).float()  # (batch, n_biases, n_thresholds)
 
         # Binary cross-entropy per threshold per bias per sample
-        element_loss = F.binary_cross_entropy(
-            cum_probs, gt_cum, reduction="none"
+        element_loss = F.binary_cross_entropy_with_logits(
+            logits, gt_cum, reduction="none"
         )  # (batch, n_biases, n_thresholds)
 
         # Sum across thresholds to get per-(sample, bias) ordinal loss
@@ -289,8 +303,10 @@ class MaskedOrdinalLoss(nn.Module):
 
         n_valid = mask.float().sum()
         if n_valid == 0:
-            logger.warning("MaskedOrdinalLoss: batch has no valid targets.")
-            return torch.tensor(0.0, device=logits.device, requires_grad=True)
+            logger.debug("MaskedOrdinalLoss: batch has no valid targets.")
+            # Zero loss that stays connected to the graph (zero gradients,
+            # no error on .backward(), correct device/dtype).
+            return (logits * 0.0).sum()
 
         total = per_bias_loss.sum()
         if self.reduction == "mean":

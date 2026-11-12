@@ -8,3 +8,27 @@ __pycache__/
 dist/
 build/
 .env
+# Virtual environments / editors
+venv/
+env/
+.ipynb_checkpoints/
+.idea/
+.vscode/
+*.log
+
+# Downloaded real data (public, large; re-create with scripts/download_real_data.py)
+data/psych101/
+data/external/
+*.jsonl
+
+# Model checkpoints: only the small documented Person 4 baseline checkpoint is versioned
+*.pt
+*.pth
+*.ckpt
+!reports/person4/artifacts/*.pt
+
+# Secrets
+.env.*
+*.pem
+*.key
+credentials*.json

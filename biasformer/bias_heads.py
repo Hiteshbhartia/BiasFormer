@@ -168,9 +168,14 @@ class BiasIntensityHead(nn.Module):
 
     'ordinal' (default):
         Outputs (batch, n_biases, n_thresholds) cumulative logits for use
-        with MaskedOrdinalLoss.  The predicted class is derived as:
+        with MaskedOrdinalLoss, where logit_k models log-odds P(y > k).
+        The head is RANK-CONSISTENT (CORAL-style, Cao et al. 2020): each bias
+        has ONE latent score s = w·h, and K−1 thresholds that are
+        constrained to be strictly decreasing:
+            logit_k = s + b_k,   b_0 > b_1 > ... > b_{K-2}
+        so P(y>0) ≥ P(y>1) ≥ ... always holds and the predicted class
             pred = (sigmoid(logits) > 0.5).sum(dim=-1)
-        which gives the number of crossed thresholds.
+        is a well-defined ordinal level.
 
     'regression':
         Outputs (batch, n_biases) continuous scores.  Predicted ordinal class
@@ -208,21 +213,35 @@ class BiasIntensityHead(nn.Module):
         self.mode = mode
 
         self.dropout = nn.Dropout(p=dropout)
-        out_features = n_biases * self.n_thresholds if mode == "ordinal" else n_biases
-        self.linear = nn.Linear(hidden_dim, out_features)
+        # One latent score per bias in both modes (no bias term in ordinal
+        # mode: the per-threshold offsets play that role).
+        self.linear = nn.Linear(hidden_dim, n_biases, bias=(mode == "regression"))
+        if mode == "ordinal":
+            # First threshold offset + positive gaps → strictly ordered offsets.
+            self.first_threshold = nn.Parameter(torch.zeros(n_biases))
+            self.threshold_gaps_raw = nn.Parameter(torch.zeros(n_biases, max(self.n_thresholds - 1, 0)))
         self._init_weights()
 
     def _init_weights(self) -> None:
         nn.init.xavier_uniform_(self.linear.weight)
-        nn.init.zeros_(self.linear.bias)
+        if self.linear.bias is not None:
+            nn.init.zeros_(self.linear.bias)
         if self.mode == "ordinal":
-            # Initialize cumulative thresholds with slight negative values so
-            # early thresholds are crossed more easily (reasonable prior)
-            offset = torch.linspace(-1.0, 1.0, self.n_thresholds)
+            # Initial offsets ≈ (+1.0, +0.33, −0.33, −1.0): with s≈0 this gives
+            # decreasing P(y>k), i.e. a sensible "lower levels more likely" prior.
             with torch.no_grad():
-                for i in range(self.n_biases):
-                    start = i * self.n_thresholds
-                    self.linear.bias[start : start + self.n_thresholds] = offset
+                self.first_threshold.fill_(1.0)
+                if self.n_thresholds > 1:
+                    gap = 2.0 / (self.n_thresholds - 1)
+                    # inverse softplus so that softplus(raw) == gap
+                    self.threshold_gaps_raw.fill_(float(torch.log(torch.expm1(torch.tensor(gap)))))
+
+    def threshold_offsets(self) -> "torch.Tensor":
+        """Return the (n_biases, n_thresholds) strictly decreasing offsets b_k."""
+        gaps = nn.functional.softplus(self.threshold_gaps_raw)
+        dec = torch.cat([torch.zeros_like(self.first_threshold).unsqueeze(-1),
+                         torch.cumsum(gaps, dim=-1)], dim=-1)
+        return self.first_threshold.unsqueeze(-1) - dec
 
     def forward(self, hidden: "torch.Tensor") -> tuple["torch.Tensor", "torch.Tensor"]:
         """
@@ -233,13 +252,12 @@ class BiasIntensityHead(nn.Module):
         preds  : (batch, n_biases) long (ordinal class) or float (regression)
         """
         x = self.dropout(hidden)
-        raw = self.linear(x)
+        raw = self.linear(x)  # (batch, n_biases)
 
         if self.mode == "ordinal":
-            batch = raw.shape[0]
-            logits = raw.view(batch, self.n_biases, self.n_thresholds)
-            # Predicted class = number of thresholds exceeded
-            preds = (torch.sigmoid(logits) > 0.5).sum(dim=-1).long()
+            logits = raw.unsqueeze(-1) + self.threshold_offsets().unsqueeze(0)
+            # Predicted class = number of thresholds exceeded (rank-consistent)
+            preds = (logits > 0).sum(dim=-1).long()
         else:
             logits = raw  # (batch, n_biases)
             # Clamp regression output to valid ordinal range
@@ -409,9 +427,15 @@ class BiasHead(nn.Module):
             'int_preds'    : (batch, n_biases) – ordinal intensity predictions
             'bias_names'   : list[str]
         """
+        was_training = self.training
         self.eval()
-        with torch.no_grad():
-            outputs = self.forward(hidden)
+        try:
+            with torch.no_grad():
+                outputs = self.forward(hidden)
+        finally:
+            # Restore the caller's mode: predict() must not silently switch
+            # a model that is being trained into eval mode (disables dropout).
+            self.train(was_training)
         return {
             "cls_probs":  outputs.cls_probs,
             "cls_preds":  (outputs.cls_probs >= threshold).long(),

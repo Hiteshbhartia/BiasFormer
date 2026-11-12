@@ -428,3 +428,62 @@ def print_evaluation_report(report: dict[str, Any]) -> None:
             )
     print("=" * 70 + "\n")
 
+
+
+# ---------------------------------------------------------------------------
+# Imbalance-aware / ordinal-aware extensions (real-data evaluation)
+# ---------------------------------------------------------------------------
+
+
+def binary_extended_metrics(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    threshold: float = 0.5,
+) -> dict[str, Any]:
+    """Threshold-free and imbalance-robust binary metrics on valid labels.
+
+    Returns accuracy, balanced accuracy, AUROC, Brier score and the
+    positive rate.  AUROC is None when only one class is present.
+    NaN ground truth is excluded; returns ``{"n_valid": n, "warning": ...}``
+    when fewer than ``MIN_VALID_PAIRS`` valid labels exist.
+    """
+    from sklearn.metrics import balanced_accuracy_score, brier_score_loss, roc_auc_score
+
+    yt, yp, n_valid = _get_valid_pairs(np.asarray(y_true, dtype=float), np.asarray(y_prob, dtype=float))
+    if n_valid < MIN_VALID_PAIRS:
+        return {"n_valid": n_valid, "warning": f"only {n_valid} valid labels"}
+    yt = yt.astype(int)
+    pred = (yp >= threshold).astype(int)
+    both = len(np.unique(yt)) == 2
+    return {
+        "n_valid": n_valid,
+        "positive_rate": float(yt.mean()),
+        "accuracy": float((pred == yt).mean()),
+        "balanced_accuracy": float(balanced_accuracy_score(yt, pred)) if both else None,
+        "auroc": float(roc_auc_score(yt, yp)) if both else None,
+        "brier": float(brier_score_loss(yt, np.clip(yp, 0, 1))),
+        "warning": None,
+    }
+
+
+def ordinal_extended_metrics(y_true: np.ndarray, y_pred: np.ndarray, n_classes: int = 5) -> dict[str, Any]:
+    """Quadratic-weighted Cohen's kappa, exact and within-one accuracy and
+    MAE for integer ordinal predictions (valid labels only)."""
+    from sklearn.metrics import cohen_kappa_score
+
+    yt, yp, n_valid = _get_valid_pairs(np.asarray(y_true, dtype=float), np.asarray(y_pred, dtype=float))
+    if n_valid < MIN_VALID_PAIRS:
+        return {"n_valid": n_valid, "warning": f"only {n_valid} valid labels"}
+    yt = yt.astype(int)
+    yp = np.clip(np.round(yp), 0, n_classes - 1).astype(int)
+    labels = list(range(n_classes))
+    qwk = cohen_kappa_score(yt, yp, labels=labels, weights="quadratic") if len(set(yt) | set(yp)) > 1 else None
+    return {
+        "n_valid": n_valid,
+        "mae": float(np.abs(yt - yp).mean()),
+        "exact_accuracy": float((yt == yp).mean()),
+        "within_one_accuracy": float((np.abs(yt - yp) <= 1).mean()),
+        "quadratic_weighted_kappa": None if qwk is None or not np.isfinite(qwk) else float(qwk),
+        "confusion_matrix": confusion_matrix(yt, yp, labels=labels).tolist(),
+        "warning": None,
+    }

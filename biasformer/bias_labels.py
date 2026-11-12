@@ -103,25 +103,28 @@ ALL_BIAS_COLS: list[str] = BIAS_LABEL_COLS + PROVENANCE_COLS
 EXPERIMENT_CONDITION_METADATA: dict[str, dict[str, Any]] = {
     # ---- Psych-101 real experiments (all unassessable from current schema) ----
     "jansen2021dunningkruger/exp1.csv": {
-        "description": "Dunning-Kruger self-assessment study",
+        "description": "Grammar judgement with pre/post self-assessment (Dunning-Kruger; Jansen, Rafferty & Griffiths 2021)",
         "has_anchor_condition": False,
         "has_frame_condition": False,
         "has_evidence_conditions": False,
-        # Overconfidence is POTENTIALLY assessable if self-assessed performance
-        # and actual performance scores are extracted from 'state' text.
-        # Currently marked unassessable because Person 1's schema does not
-        # expose confidence/accuracy as numeric columns.
+        # Overconfidence IS assessable at the PARTICIPANT level, but not from
+        # Person 1's per-trial rows: the transcript has the self-estimates but
+        # no correctness, which comes from the authors' official answer key.
+        # See biasformer/psych101_overconfidence.py and
+        # scripts/build_real_bias_dataset.py.  The generic per-trial path
+        # therefore keeps this experiment unassessable.
         "has_confidence_col": False,
         "confidence_col": None,
         "accuracy_col": None,
         "note": (
-            "Self-assessment data may allow overconfidence scoring if "
-            "confidence and accuracy are extracted from the 'state' text. "
-            "Not yet operationalized in the current pipeline."
+            "Overconfidence operationalized at participant level by "
+            "biasformer.psych101_overconfidence (post-test estimated score "
+            "vs. score from the official OSF answer key)."
         ),
+        "real_data_module": "biasformer.psych101_overconfidence",
     },
     "peterson2021using/exp1.csv": {
-        "description": "Information integration / Bayesian updating task",
+        "description": "choices13k risky choice between two gambles, with/without outcome feedback (Peterson et al. 2021)",
         "has_anchor_condition": False,
         "has_frame_condition": False,
         "has_evidence_conditions": False,
@@ -130,7 +133,7 @@ EXPERIMENT_CONDITION_METADATA: dict[str, dict[str, Any]] = {
         "accuracy_col": None,
     },
     "wulff2018description/exp1.csv": {
-        "description": "Description-based risky choice (receives written probabilities)",
+        "description": "Decisions from description: risky choice with stated probabilities (Wulff et al. 2018)",
         "has_anchor_condition": False,
         "has_frame_condition": False,
         "has_evidence_conditions": False,
@@ -139,7 +142,7 @@ EXPERIMENT_CONDITION_METADATA: dict[str, dict[str, Any]] = {
         "accuracy_col": None,
     },
     "wulff2018sampling/exp1.csv": {
-        "description": "Sampling-based risky choice (no written probabilities)",
+        "description": "Decisions from experience: sampling then choosing (Wulff et al. 2018)",
         "has_anchor_condition": False,
         "has_frame_condition": False,
         "has_evidence_conditions": False,
@@ -148,7 +151,7 @@ EXPERIMENT_CONDITION_METADATA: dict[str, dict[str, Any]] = {
         "accuracy_col": None,
     },
     "frey2017risk/exp1.csv": {
-        "description": "Behavioral risk aversion across domains",
+        "description": "Balloon Analogue Risk Task (Frey et al. 2017, Basel-Berlin Risk Study)",
         "has_anchor_condition": False,
         "has_frame_condition": False,
         "has_evidence_conditions": False,
@@ -166,7 +169,7 @@ EXPERIMENT_CONDITION_METADATA: dict[str, dict[str, Any]] = {
         "accuracy_col": None,
     },
     "ruggeri2022globalizability/exp1.csv": {
-        "description": "Globalizability of behavioral science findings",
+        "description": "Intertemporal choice (Ruggeri et al. 2022, globalizability of temporal discounting)",
         "has_anchor_condition": False,
         "has_frame_condition": False,
         "has_evidence_conditions": False,
