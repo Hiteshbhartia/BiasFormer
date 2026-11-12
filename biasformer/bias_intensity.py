@@ -98,6 +98,13 @@ OPTIMISM_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.10, 0.30, 0.60
 #: excess in probability units (5 / 10 / 20 percentage points).
 CONJUNCTION_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.05, 0.10, 0.20)
 
+#: Confirmation bias in learning with complete feedback (real data), on
+#: A = (α_CON − α_DIS)/(α_CON + α_DIS); same ratio scale as optimism.
+CONFIRMATION_LEARNING_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.10, 0.30, 0.60)
+
+#: Incidental anchoring (population-level only) on the assimilation slope b
+#: (fraction of the distance to the previous response); same scale as
+#: ANCHORING_THRESHOLDS.
 #: Recency (population-level only; kept for completeness) on P(follow late) − 0.5.
 RECENCY_THRESHOLDS: tuple[float, float, float, float] = (1e-9, 0.10, 0.20, 0.35)
 
