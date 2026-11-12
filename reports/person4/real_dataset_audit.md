@@ -1,5 +1,7 @@
 # Psych-101 real-dataset audit for cognitive-bias evidence (Person 4)
 
+> Historical document: its anchoring/confirmation coverage predates `three_bias_analysis.json`. Current evidence is an exploratory population-level anchoring association with an inconclusive placebo comparison (difference 0.0145, 95% CI [-0.0127, 0.0426], p=0.156; no individual labels), unsupported real-data framing with a separate synthetic demo, and 462 assessable confirmation labels with separate kappa perseveration and no predictive training. See `person4_final_implementation_report.md` and `test_run_history.md` for current evidence and test provenance.
+
 **Scope:** which Psych-101 experiments can provide defensible labels for
 anchoring, framing, confirmation and overconfidence.
 **Date:** 2026-11-12. **Status:** completed on the full public dataset.

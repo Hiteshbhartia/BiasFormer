@@ -11,8 +11,10 @@ Status values (``status``: the strongest REAL-data evidence for the bias)
                 data and validated
 ``synthetic``   operationalization implemented and unit-tested, but no
                 Psych-101 experiment provides the required design
-``population``  effect measurable across participants, participant-level
-                labels too unreliable to be released as targets
+``population``  population-level analysis, which may be exploratory or
+                inconclusive; no released participant-level labels
+``unsupported`` no suitable real-data design; a separate synthetic demo
+                may still exist
 ``rejected``    not implemented (see feasibility matrix)
 
 Three further fields keep the levels of evidence apart:
@@ -61,6 +63,7 @@ from biasformer.bias_intensity import (
 )
 
 LEVEL_NAMES = ("none", "weak", "moderate", "strong", "very strong")
+VALID_STATUSES = frozenset({"real", "synthetic", "population", "unsupported", "rejected"})
 
 
 @dataclass(frozen=True)
@@ -82,6 +85,10 @@ class BiasSpec:
     training_status: str = "not_trained"
     synthetic_module: str = ""
 
+    def __post_init__(self) -> None:
+        if self.status not in VALID_STATUSES:
+            raise ValueError(f"Unknown bias status: {self.status!r}")
+
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -89,9 +96,9 @@ class BiasSpec:
 REGISTRY: dict[str, BiasSpec] = {
     "anchoring": BiasSpec(
         name="anchoring", status="population",
-        construct="Incidental anchoring from preceding unrelated judgments (self-generated responses)",
+        construct="Exploratory population-level association with preceding unrelated judgments; incidental anchoring is not statistically established",
         experiments=("zhu2020bayesian/exp1.csv", "zhu2020bayesian/exp2.csv"), unit="population (participant × query)",
-        measurement="Within-query fixed-effects lag-1 assimilation slope, controlling position; lag-2 placebo; participant-level bootstrap",
+        measurement="Within-query fixed-effects lag-1 association slope, controlling position; participant-level bootstrap; inconclusive lag-2 placebo comparison (difference 0.0145, 95% CI [-0.0127, 0.0426], p=0.156)",
         label_rule="No individual labels released unless split-half Spearman-Brown ≥ 0.5 and individual mapping is validated",
         thresholds=ANCHORING_THRESHOLDS,
         level_meaning=("<5 % of anchor distance", "5–20 %", "20–40 %", "40–60 %", "≥60 % of the way to the anchor"),
@@ -104,7 +111,7 @@ REGISTRY: dict[str, BiasSpec] = {
         references=("Zhu, Sanborn & Chater 2020", "Epley & Gilovich 2001", "Critcher & Gilovich 2008"),
     ),
     "framing": BiasSpec(
-        name="framing", status="synthetic",
+        name="framing", status="unsupported",
         construct="Choices differ between equivalent gain/loss descriptions",
         experiments=(), unit="participant (≥5 trials per frame)",
         measurement="|P(risky│gain) − P(risky│loss)|",
@@ -112,8 +119,10 @@ REGISTRY: dict[str, BiasSpec] = {
         thresholds=FRAMING_THRESHOLDS,
         level_meaning=("<5 pp", "5–15 pp", "15–30 pp", "30–50 pp", "≥50 pp difference in risky choice"),
         forbidden_inputs=("frame_condition", "risky_choice"),
-        module="biasformer.bias_labels.label_framing",
-        reliability="n/a (no real data)",
+        module="",
+        synthetic_module="biasformer.bias_labels.label_framing",
+        real_data_level="unsupported",
+        reliability="No suitable equivalent-outcome gain/loss design in real Psych-101 data",
         references=("Tversky & Kahneman 1981", "Kühberger 1998"),
     ),
     "confirmation": BiasSpec(
@@ -208,7 +217,7 @@ REAL_DATA_BIASES: list[str] = [b for b, s in REGISTRY.items()
                                if s.status == "real" and b not in THREE_BIAS_PIPELINE]
 #: Every bias with released participant-level labels from real data.
 REAL_LABEL_BIASES: list[str] = [b for b, s in REGISTRY.items() if s.real_data_level == "individual"]
-#: Biases with a real-data population-level effect but no individual labels.
+#: Biases analysed at population level, including inconclusive associations.
 POPULATION_ONLY_BIASES: list[str] = [b for b, s in REGISTRY.items() if s.real_data_level == "population_only"]
 
 
@@ -271,14 +280,14 @@ FEASIBILITY: list[dict[str, str]] = [
          required_evidence="repeated judgments with randomised query order and preceding unrelated responses",
          available_evidence="128 participants (55 + 73), 19740 responses, 10659 unrelated lag-1 FE transitions; lag-1 slope 0.0348, lag-2 0.0202; 1000 participant-level resamples; Spearman-Brown -0.0440 < 0.5; see three_bias_analysis.json for CIs",
          labeling_feasibility="population only; individual release requires Spearman-Brown ≥ 0.5",
-         intensity_feasibility="no released individual intensity; synthetic scale retained", confidence="population evidence; individual reliability limited",
-         decision="population-level analysis only",
-         reason="Incidental self-generated anchors, not experimenter-provided anchors; lag1-minus-lag2 CI [-0.0127, 0.0426] includes zero (bootstrap p=0.156); predictive model not trained"),
+         intensity_feasibility="no released individual intensity; synthetic scale retained", confidence="exploratory association; inconclusive placebo comparison; individual reliability insufficient",
+         decision="exploratory population-level association only",
+         reason="Incidental anchoring is not statistically established; lag1-minus-lag2 difference 0.0145, 95% CI [-0.0127, 0.0426] includes zero (bootstrap p=0.156); no individual labels; predictive model not trained"),
     dict(bias="framing effect", suitable_experiments="none",
          required_evidence="objectively equivalent options under gain vs loss descriptions",
          available_evidence="gain/loss domains differ objectively; ruggeri2022 frame-like items are 100% one-sided artifacts",
          labeling_feasibility="no", intensity_feasibility="no", confidence="high",
-         decision="synthetic only", reason="No equivalent-outcome frames"),
+         decision="unsupported (real data); separate synthetic demo retained", reason="No equivalent-outcome frames"),
     dict(bias="confirmation bias", suitable_experiments="; ".join(REGISTRY["confirmation"].experiments),
          required_evidence="repeated choices with chosen and forgone outcomes (complete feedback)",
          available_evidence="462/562 assessable; garcia2023experiential/exp1.csv: 60/87 assessable (55 positive, 5 negative); garcia2023experiential/exp2.csv: 73/87 assessable (56 positive, 17 negative); garcia2023experiential/exp3.csv: 79/86 assessable (71 positive, 8 negative); garcia2023experiential/exp4.csv: 71/86 assessable (58 positive, 13 negative); plonsky2018when/exp1.csv: 179/216 assessable (158 positive, 21 negative); feedback-only MAP RL; see three_bias_analysis.json for recovery and four-rate checks",

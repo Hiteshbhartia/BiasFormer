@@ -1,5 +1,7 @@
 # Person 4 implementation report: cognitive-bias identification and intensity
 
+> Historical document: its anchoring/confirmation coverage predates `three_bias_analysis.json`. Current evidence is an exploratory population-level anchoring association with an inconclusive placebo comparison (difference 0.0145, 95% CI [-0.0127, 0.0426], p=0.156; no individual labels), unsupported real-data framing with a separate synthetic demo, and 462 assessable confirmation labels with separate kappa perseveration and no predictive training. See `person4_final_implementation_report.md` and `test_run_history.md` for current evidence and test provenance.
+
 > **Superseded.** This report describes commit `e3dcc27` (overconfidence only).
 > The current state is in `person4_final_implementation_report.md` and
 > `expanded_bias_methodology.md`. Numbers below are kept for history.

@@ -2,11 +2,13 @@
 
 **Scope.** The question was which cognitive biases, beyond the original
 four, can be measured from real human sequential decision data in Psych-101,
-and how. All numbers come from `scripts/build_expanded_bias_dataset.py` run
+and how. The original expanded-bias numbers come from `scripts/build_expanded_bias_dataset.py` run
 on 2026-11-12 on the full, SHA-256-verified `prompts_training.jsonl` (76
 experiment files). Machine-readable results are in
 `expanded_bias_analysis.json`, and the candidate decisions are in
-`bias_feasibility_matrix.csv`.
+`bias_feasibility_matrix.csv`. Updated anchoring and confirmation observations
+in the outcome table come from `three_bias_analysis.json`; the anchoring
+placebo comparison is inconclusive and no individual anchoring labels exist.
 
 ## 1. Selection procedure
 
@@ -23,8 +25,9 @@ For each candidate bias:
    bias.
 5. **Decide:**
    - *real* means participant-level labels are released;
-   - *population* means only a group-level effect is reported;
-   - *synthetic* means the code exists but there is no real design;
+   - *population* means analysis is limited to the population level; exploratory associations and inconclusive comparisons are identified explicitly;
+   - *unsupported* means no suitable real-data design was found; a separate synthetic demo may exist;
+   - *synthetic* remains available for synthetic-only operationalizations;
    - *rejected* means not implemented.
 
 A bias is only released as a model target when its labels are both
@@ -39,7 +42,9 @@ participant level.
 | **Optimism bias** (new) | **real** | lefebvre2017behavioural exp1+exp2 | 65 of 77 (12 unassessable) | Parameter recovery: asymmetry r = 0.86, label agreement 83 % |
 | **Conjunction/disjunction fallacy** (new; representativeness signature) | **real** | zhu2020bayesian exp1+exp2 | 128 | Repetition reliability: mean inter-repetition r = 0.61, Spearman-Brown 0.82 |
 | **Recency** (new) | **population only** | wulff2018sampling | – | Population effect is robust, but participant split-half reliability is only 0.10–0.33 |
-| Anchoring, framing, confirmation | synthetic only | – | 0 | No real design (see `real_dataset_audit.md`) |
+| Anchoring | exploratory population-level association; inconclusive placebo comparison | zhu2020bayesian exp1+2 | 0 | lag1-minus-lag2 = 0.0145, 95% CI [-0.0127, 0.0426], bootstrap p=0.156; individual reliability -0.044 < 0.5 |
+| Framing | unsupported (real data); separate synthetic demo retained | none | 0 | No equivalent gain/loss conditions identified |
+| Confirmation | real participant labels; predictive training not run | garcia2023experiential exp1-4; plonsky2018when exp1 | 462 of 562 | Complete-feedback learning-rate asymmetry; separate kappa perseveration parameter |
 | Loss aversion, ambiguity aversion, status quo, sunk cost, hindsight, availability, bandwagon, base-rate neglect, endowment, planning fallacy, choice-supportive | rejected | – | 0 | See §6 and the feasibility matrix |
 | Negativity bias | not a separate output | lefebvre2017 | (same fits) | It is the opposite pole of the optimism measurement |
 

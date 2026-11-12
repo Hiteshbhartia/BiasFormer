@@ -1,7 +1,6 @@
 # Person 4 results summary
 
-All numbers come from runs executed on 2026-11-12 (Python 3.14.2, torch
-2.14.1+cpu, CPU only). Real and synthetic results are kept separate.
+The original expanded-bias training results below were executed on 2026-11-12 (Windows, Python 3.14.2, torch 2.14.1+cpu). Updated anchoring and confirmation observations come from `three_bias_analysis.json`. Test environments are recorded separately in `test_run_history.md`. Real and synthetic results are kept separate.
 
 **Details**
 - `expanded_bias_methodology.md`: per-bias methods and evidence
@@ -17,7 +16,9 @@ All numbers come from runs executed on 2026-11-12 (Python 3.14.2, torch
 | Optimism (asymmetric learning) | **real labels** | lefebvre2017behavioural exp1+2 | 65 of 77 | Parameter recovery r = 0.86; perseveration controlled |
 | Conjunction/disjunction fallacy | **real labels** | zhu2020bayesian exp1+2 | 128 | Repetition reliability (Spearman-Brown) 0.82 |
 | Recency | population effect only | wulff2018sampling | – | P(follow late samples) = 0.583 [0.574, 0.592]; individual reliability ≤ 0.33 |
-| Anchoring, framing, confirmation | synthetic only | – | 0 | No real design |
+| Anchoring | exploratory population-level association; inconclusive placebo comparison | zhu2020bayesian exp1+2 | 0 | lag1-minus-lag2 = 0.0145, 95% CI [-0.0127, 0.0426], bootstrap p=0.156; individual reliability -0.044 < 0.5 |
+| Framing | unsupported (real data); separate synthetic demo retained | none | 0 | No equivalent gain/loss conditions identified |
+| Confirmation | real participant labels; predictive training not run | garcia2023experiential exp1-4; plonsky2018when exp1 | 462 of 562 | Complete-feedback learning-rate asymmetry; separate kappa perseveration parameter |
 | 11 further candidates | rejected | – | 0 | See `bias_feasibility_matrix.csv` |
 
 ## 2. Label distributions (real)
@@ -64,6 +65,6 @@ exercise the metric code. **These are not performance results.**
 
 ## 5. Tests
 
-`python -m pytest tests/ -q` gives the result recorded in
-`test_results.txt`. The 7 warnings are intentional "fewer than 5 valid
-labels" notices from the metric functions.
+`test_results.txt` preserves the historical Windows/Python 3.14.2 run: `python -m pytest tests/ -v`, 216 passed and 7 warnings with PyTorch installed. `registry_test_results.txt` preserves the later Windows/Python 3.12 run: 187 passed and three module skips because PyTorch was unavailable. See `test_run_history.md` for exact commands and environments, and `latest_test_results.txt` for the new requirements-installed Windows run. These results describe different code snapshots and environments.
+
+Latest requirements-installed Windows run (Python 3.12.10, PyTorch 2.15.0+cpu): **249 passed, 0 skipped, 10 warnings in 37.68s**. All 249 collected tests ran; see `latest_test_results.txt` for the exact command and full environment.

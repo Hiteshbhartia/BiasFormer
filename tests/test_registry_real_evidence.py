@@ -3,6 +3,7 @@
 import math
 import json
 from pathlib import Path
+from dataclasses import replace
 
 import pytest
 
@@ -10,7 +11,7 @@ from biasformer import bias_intensity as bi
 from biasformer import psych101_anchoring as anch
 from biasformer import psych101_confirmation as conf
 from biasformer.bias_registry import (
-    POPULATION_ONLY_BIASES, REAL_LABEL_BIASES, REGISTRY,
+    POPULATION_ONLY_BIASES, REAL_LABEL_BIASES, REGISTRY, VALID_STATUSES,
     feasibility_rows, intensity_documentation,
 )
 
@@ -28,8 +29,27 @@ def test_registry_evidence_levels_and_training():
     assert c.module == conf.__name__
     assert "confirmation" in REAL_LABEL_BIASES
     assert "NaN" in c.label_rule and "40" in c.label_rule
-    assert f.real_data_level == "unsupported" and f.experiments == ()
+    assert (f.status, f.real_data_level) == ("unsupported", "unsupported") and f.experiments == ()
+    assert f.module == "" and f.synthetic_module == "biasformer.bias_labels.label_framing"
     assert all(s.training_status == "not_trained" for s in (a, c, f))
+
+
+def test_status_validation_includes_unsupported():
+    assert all(s.status in VALID_STATUSES for s in REGISTRY.values())
+    assert replace(REGISTRY["framing"], status="unsupported").status == "unsupported"
+    with pytest.raises(ValueError, match="Unknown bias status"):
+        replace(REGISTRY["framing"], status="unrecognized")
+
+
+def test_exploratory_anchoring_and_separate_framing_demo():
+    a = REGISTRY["anchoring"]
+    assert "Exploratory population-level association" in a.construct
+    assert "inconclusive" in a.measurement and "0.156" in a.measurement
+    row = next(r for r in feasibility_rows() if r["bias"] == "anchoring")
+    assert "exploratory" in row["decision"] and "inconclusive" in row["confidence"]
+    assert "not statistically established" in row["reason"]
+    frame_doc = [r for r in intensity_documentation() if r["bias"] == "framing"]
+    assert all(r["status"] == "unsupported" and r["intensity_source"] == "synthetic" for r in frame_doc)
 
 
 @pytest.mark.parametrize("value,level", [(-1, 0), (0, 0), (1e-9, 1),

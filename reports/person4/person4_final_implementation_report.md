@@ -16,12 +16,12 @@ This report supersedes `person4_implementation_report.md` (commit
 
 | Area | Before | Gap found | Now |
 |---|---|---|---|
-| Biases with real labels | overconfidence | Only 1 of 4; no search beyond the original four | **4**: confirmation, overconfidence, optimism, conjunction fallacy; anchoring and recency at population level |
+| Biases with real labels | overconfidence | Only 1 of 4; no search beyond the original four | **4**: confirmation, overconfidence, optimism, conjunction fallacy; exploratory anchoring association and recency at population level |
 | Candidate analysis | 4 biases audited | 15 candidates not examined | 19 rows in `bias_feasibility_matrix.csv` |
 | Heads | Number of outputs implicitly fixed at 4 by name list | Not configurable by name; checkpoints did not store the bias set | `BiasHead(bias_names=...)`, validation, `head.config()` stored in checkpoints; old checkpoints still load |
 | Intensity | Per-bias thresholds | No common meaning; no behavioural interpretation per level; thresholds duplicated | Registry with common 0–4 semantics, per-level meaning, single threshold source |
 | Training | Overconfidence only, hard-coded 4-column targets | Not bias-generic; no rule for when *not* to train | Bias-specific script with sample-size and leakage gates |
-| Tests | 190 (historical) | New operationalizations need regression coverage | Current run: **187 passed, 3 skipped** (PyTorch unavailable); see `registry_test_results.txt` |
+| Tests | 190 (historical) | New operationalizations need regression coverage | Latest Windows run with requirements installed: **249 passed, no skips**. Historical runs: **216 passed** with PyTorch and **187 passed, 3 skipped** without PyTorch; see `test_run_history.md` |
 
 ## 2. What Person 4 delivers
 
@@ -29,8 +29,8 @@ This report supersedes `person4_implementation_report.md` (commit
 
 | Bias | Status | Module | Unit |
 |---|---|---|---|
-| anchoring | population only; individual labels withheld | `psych101_anchoring` | participant × query fixed effects, pooled |
-| framing | synthetic only | `bias_labels.label_framing` | participant |
+| anchoring | exploratory population-level association; inconclusive placebo comparison; no individual labels | `psych101_anchoring` | participant × query fixed effects, pooled |
+| framing | unsupported on real data; synthetic demo retained separately | `synthetic_module=bias_labels.label_framing` | synthetic participant |
 | confirmation | real labels for assessable participants; predictive training not run | `psych101_confirmation` | participant, feedback trials only |
 | overconfidence | **real** | `psych101_overconfidence` | participant |
 | optimism | **real** | `psych101_asymmetric_learning` | participant |
@@ -323,9 +323,9 @@ Four-rate confirmation-versus-positivity check (group level; factual positive-mi
 Limitations: learning-rate labels are conditional on the RL model and priors; the LR gate detects learning, not the reliability of each asymmetry. Parameter recovery and the four-rate check limit interpretation and do not establish an independent trait or a trained classifier. The feedback-only input restriction must be preserved in any later predictive run.
 A separate parse-only audit of all 562 candidates found no Garcia parse issues and seven Plonsky participants with parse issues; all candidates had at least 40 parsed feedback trials. Parse-issue participants must remain unassessable even when the remaining parsed trial count is sufficient.
 
-### Anchoring: population analysis
+### Anchoring: exploratory population-level association
 
-Zhu exp1/exp2 contribute 128 participants, 19740 responses and 10659 usable unrelated lag-1 fixed-effects transitions. The design measures incidental anchoring from preceding unrelated judgments, not classic experimenter-provided anchors. Within-participant/query fixed effects control query baseline and session position; lag 2 is a placebo.
+Zhu exp1/exp2 contribute 128 participants, 19740 responses and 10659 usable unrelated lag-1 fixed-effects transitions. The analysis explores the population-level association with preceding unrelated judgments as a candidate incidental-anchoring signature. It does not statistically establish incidental anchoring. Within-participant/query fixed effects control query baseline and session position; lag 2 is a placebo.
 
 ```json
 {
@@ -354,7 +354,7 @@ Zhu exp1/exp2 contribute 128 participants, 19740 responses and 10659 usable unre
 
 Participant split-half reliability: {"n": 127, "split_half_r": -0.021514338846383114, "spearman_brown": -0.04397476570278628, "individual_labels_released": false, "release_threshold": 0.5}. The release threshold is Spearman-Brown ≥ 0.5. Individual slopes are diagnostics, not released participant labels; `real_data_level="population_only"`. An individual intensity mapping remains unimplemented. The synthetic anchoring intensity scale in the CSV is explicitly marked synthetic. The bootstrap resamples participants; it does not validate an individual predictor or remove every possible serial-dependence confound.
 
-The lag-1 slope is 0.0348 (95% participant-bootstrap CI 0.0169–0.0510), but lag-1 minus lag-2 is 0.0145 with CI −0.0127–0.0426 and bootstrap p=0.156. The placebo contrast therefore does not establish a lag-1-specific effect; report this as limited population evidence rather than a definitive causal anchoring result.
+The lag-1 slope is 0.0348 (95% participant-bootstrap CI 0.0169–0.0510), but lag-1 minus lag-2 is 0.0145 with CI −0.0127–0.0426 and bootstrap p=0.156. The placebo contrast therefore does not establish a lag-1-specific effect; this is an exploratory population-level association with an inconclusive placebo comparison, not statistically established incidental anchoring. No individual labels are released.
 
 ### Framing and validation
 
@@ -364,6 +364,14 @@ The feasibility and intensity CSVs are regenerated from the registry. Existing r
 
 Direct checks of all 694 generated observations passed: 462 assessable confirmation rows, NaN label and intensity for all unassessable observations, label/intensity consistency, and exact agreement of every assessable confirmation intensity with the real learning-rate converter. The observation table has 562 confirmation rows, 128 population-only anchoring rows and four unsupported framing audit rows.
 
-Complete-suite results and command are recorded in `registry_test_results.txt`; PyTorch-dependent modules are skipped because PyTorch is unavailable in this environment. The initial run encountered temporary-directory permissions and a pandas string-dtype assertion; workspace-local temporary files and a dtype-independent assertion resolved those issues. No commit or push was performed.
+The historical Python 3.12 run is recorded in `registry_test_results.txt`; PyTorch-dependent modules were skipped because PyTorch was unavailable in that environment. The initial run encountered temporary-directory permissions and a pandas string-dtype assertion; workspace-local temporary files and a dtype-independent assertion resolved those issues. That report described the state before commit `e38ae74`; these final scientific corrections remain uncommitted and unpushed pending approval.
 
-Final complete-suite command (Python 3.12): `python -m pytest -q -rs -p no:cacheprovider --basetemp output/pytest_registry_evidence`. Result: **187 passed, 3 skipped, 10 warnings in 25.44s**. The three skips are entire PyTorch-dependent modules (`test_bias_heads_losses.py`, `test_expanded_biases.py`, `test_training.py`); those tests were not executed. Registry coverage lives in the separate, non-PyTorch `test_registry_real_evidence.py`.
+Historical PyTorch-unavailable command (Windows, Python 3.12): `python -m pytest -q -rs -p no:cacheprovider --basetemp output/pytest_registry_evidence`. Result: **187 passed, 3 skipped, 10 warnings in 25.44s**. The three skips are entire PyTorch-dependent modules (`test_bias_heads_losses.py`, `test_expanded_biases.py`, `test_training.py`); those tests were not executed. Registry coverage lives in the separate, non-PyTorch `test_registry_real_evidence.py`.
+
+## 9. Final scientific/documentation corrections
+
+Anchoring remains an exploratory population-level association with an inconclusive placebo comparison: difference 0.0145, 95% CI [-0.0127, 0.0426], bootstrap p=0.156. Existing bootstrap and reliability results are unchanged; no individual labels are released. Framing now uses registry status `unsupported`, with its synthetic demo retained in `synthetic_module`. Confirmation remains unchanged: 462 assessable participants, separate kappa perseveration parameter, and `training_status="not_trained"`.
+
+Test provenance, exact commands, historical environments and the latest requirements-installed Windows run are documented separately in `test_run_history.md` and `latest_test_results.txt`. Neither historical test log has been overwritten.
+
+Latest complete Windows run: **249 collected, 249 passed, no skips, 10 warnings in 37.68s; exit code 0**. Environment: Windows 11 build 10.0.26300, Python 3.12.10, PyTorch 2.15.0+cpu, pandas 3.0.3. All requirements are satisfied and all PyTorch-dependent test modules executed. Exact command, full package versions and output are in `latest_test_results.txt`; `test_run_history.md` distinguishes this run from the preserved 216-test Windows/Python 3.14.2 log and the 187-passed/3-skipped Windows/Python 3.12 log. No real-data predictive model was trained.
