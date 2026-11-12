@@ -21,7 +21,18 @@ BiasIntensityHead:
 
 BiasHead (combined):
     Shares the same hidden representation; produces classification and
-    intensity outputs in a single forward pass.
+    intensity outputs in a single forward pass.  The set and order of bias
+    outputs is configurable via ``bias_names`` (K outputs).
+
+Shapes (B = batch, H = hidden_dim, K = len(bias_names), C = 5 levels)
+------------------------------------------------------------------
+    input  hidden      (B, H)        float, pooled encoder output
+    cls_logits/probs   (B, K)        float; probs = sigmoid(logits)
+    int_logits         (B, K, C−1)   float, ordinal: logit_k = log-odds P(y > k)
+                       (B, K)        float, regression mode
+    int_preds          (B, K)        long 0..C−1 (ordinal) / float (regression)
+    targets            cls_targets (B, K) float 0/1, cls_mask (B, K) bool,
+                       int_targets (B, K) long 0..4, int_mask (B, K) bool
 
 Integration with Person 2 (ModernBERT encoder)
 ----------------------------------------------
@@ -281,7 +292,12 @@ class BiasHead(nn.Module):
     hidden_dim:
         Encoder hidden dimension (e.g., 768 for ModernBERT-base).
     n_biases:
-        Number of bias labels (default 4).
+        Number of bias outputs.  Ignored when ``bias_names`` is given.
+    bias_names:
+        Ordered list of bias names, one output column each (e.g.
+        ``biasformer.bias_registry.EXTENDED_BIAS_NAMES``).  Defaults to the
+        original four biases.  The order defines the column order of all
+        targets, masks and outputs.
     n_intensity_classes:
         Number of ordinal intensity levels (default 5 for 0–4 scale).
     intensity_mode:
@@ -317,7 +333,7 @@ class BiasHead(nn.Module):
     def __init__(
         self,
         hidden_dim: int,
-        n_biases: int = N_BIASES,
+        n_biases: int | None = None,
         n_intensity_classes: int = N_INTENSITY_CLASSES,
         intensity_mode: str = "ordinal",
         cls_dropout: float = 0.1,
@@ -326,12 +342,23 @@ class BiasHead(nn.Module):
         intensity_weight: float = 0.5,
         intensity_loss_type: str = "ordinal",
         pos_weight: "torch.Tensor | None" = None,
+        bias_names: "list[str] | None" = None,
     ) -> None:
         super().__init__()
+        if bias_names is None:
+            n = N_BIASES if n_biases is None else int(n_biases)
+            bias_names = BIAS_NAMES[:n] if n <= len(BIAS_NAMES) else [f"bias_{i}" for i in range(n)]
+        elif n_biases is not None and int(n_biases) != len(bias_names):
+            raise ValueError(f"n_biases={n_biases} disagrees with len(bias_names)={len(bias_names)}")
+        if len(set(bias_names)) != len(bias_names) or not bias_names:
+            raise ValueError(f"bias_names must be non-empty and unique; got {bias_names}")
+        n_biases = len(bias_names)
+        if pos_weight is not None and torch.as_tensor(pos_weight).numel() != n_biases:
+            raise ValueError(f"pos_weight has {torch.as_tensor(pos_weight).numel()} entries for {n_biases} biases")
         self.n_biases = n_biases
         self.n_intensity_classes = n_intensity_classes
         self.intensity_mode = intensity_mode
-        self.bias_names = BIAS_NAMES[:n_biases]
+        self.bias_names = list(bias_names)
 
         self.cls_head = BiasClassificationHead(
             hidden_dim=hidden_dim,
@@ -443,9 +470,17 @@ class BiasHead(nn.Module):
             "bias_names": self.bias_names,
         }
 
+    def config(self) -> dict:
+        """Constructor arguments needed to rebuild this head (stored in checkpoints)."""
+        return {
+            "bias_names": list(self.bias_names),
+            "n_intensity_classes": self.n_intensity_classes,
+            "intensity_mode": self.intensity_mode,
+        }
+
     def extra_repr(self) -> str:
         return (
-            f"n_biases={self.n_biases}, "
+            f"bias_names={self.bias_names}, "
             f"n_intensity_classes={self.n_intensity_classes}, "
             f"intensity_mode={self.intensity_mode!r}"
         )

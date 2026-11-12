@@ -207,12 +207,21 @@ Full evidence: `reports/person4/real_dataset_audit.md`. Labeling rules:
 
 ### 5.1 Summary (all 76 experiment files in Psych-101 `prompts_training.jsonl` audited)
 
+Expanded library (2026-11-12): optimism and the conjunction fallacy now have
+real labels, and recency is analysed at population level. Full evidence is in
+`reports/person4/expanded_bias_methodology.md`, the candidate decisions in
+`reports/person4/bias_feasibility_matrix.csv`, and the bias definitions in
+`biasformer/bias_registry.py`.
+
 | Bias | Real-data status |
 |---|---|
 | Overconfidence | **Supported**: `jansen2021dunningkruger/exp1.csv`, participant level, 3,192 participants. Post-test estimated score vs actual score. The actual score comes from the authors' official Qualtrics answer key (OSF er9ms), validated against their scores (3,515/3,515) and linked to every Psych-101 participant (3,192/3,192). Module: `biasformer/psych101_overconfidence.py` |
 | Anchoring | Not supported: no anchor manipulation or anchor-free control in any experiment |
 | Framing | Not supported: no equivalent-outcome gain/loss frames; the Ruggeri delay/speed-up-looking items are deterministic conversion artifacts |
 | Confirmation | Not supported: no prior-belief + supporting/contradicting-evidence design |
+| Optimism (α+ > α−) | **Supported**: `lefebvre2017behavioural` exp1+2, 65 of 77 participants, per-participant RL fit with perseveration (`psych101_asymmetric_learning.py`) |
+| Conjunction/disjunction fallacy | **Supported**: `zhu2020bayesian` exp1+2, 128 participants, mean extension-rule excess (`psych101_conjunction.py`) |
+| Recency | Population effect only (`wulff2018sampling`); participant reliability too low for labels (`psych101_recency.py`) |
 
 Person 1's per-trial rows (from `run_pipeline.py`) still give
 `unassessable` for every bias through the generic `label_trials` path.
@@ -223,6 +232,7 @@ from the dedicated participant-level pipeline:
 ```bash
 python scripts/download_real_data.py        # Psych-101 + OSF files, SHA-256 verified
 python scripts/build_real_bias_dataset.py   # -> output/real_bias/
+python scripts/build_expanded_bias_dataset.py  # optimism, conjunction, recency, combined table
 python scripts/train_real_bias.py           # -> output/real_bias/training/
 ```
 
@@ -245,7 +255,11 @@ biasformer/
   bias_heads.py        – PyTorch prediction heads (requires torch)
   bias_losses.py       – masked losses (requires torch)
   bias_metrics.py      – sklearn/scipy evaluation metrics (+ AUROC, balanced acc., QWK)
+  bias_registry.py     – bias library, 0–4 semantics, forbidden inputs, feasibility matrix
   psych101_overconfidence.py – REAL-data overconfidence labels (Jansen 2021)
+  psych101_asymmetric_learning.py – REAL-data optimism labels (Lefebvre 2017)
+  psych101_conjunction.py – REAL-data conjunction-fallacy labels (Zhu 2020)
+  psych101_recency.py  – recency, population level only (Wulff 2018)
   training.py          – seeding, masked targets, train/val loop, checkpoints (requires torch)
 
 scripts/
@@ -255,6 +269,7 @@ scripts/
   download_real_data.py      – Psych-101 + OSF files with SHA-256 checks
   audit_psych101.py          – keyword screen of all Psych-101 experiments
   build_real_bias_dataset.py – real-data labels, provenance, splits, leakage check
+  build_expanded_bias_dataset.py – expanded biases + combined label table
   train_real_bias.py         – real-data baseline training + evaluation
 
 data/sample/
@@ -270,6 +285,7 @@ tests/
   test_bias_heads_losses.py
   test_psych101_overconfidence.py
   test_training.py
+  test_expanded_biases.py
 
 docs/
   person4_bias_module.md  ← this file
@@ -309,7 +325,7 @@ python scripts/evaluate_bias.py \
 ### Run tests
 ```bash
 python -m pip install -r requirements.txt
-python -m pytest tests/ -q        # verified 2026-11-12: 190 passed, 7 warnings
+python -m pytest tests/ -q        # verified 2026-11-12: 216 passed, 7 warnings
 ```
 
 ---
@@ -367,9 +383,10 @@ auxiliary inputs or regularizers for the bias prediction heads. Two options:
 
 ## 10. Limitations
 
-1. **Real-data labels exist for overconfidence only** (one experiment,
-   3,192 participants). Anchoring, framing and confirmation are validated
-   on synthetic data only.
+1. **Real-data labels exist for overconfidence (3,192), optimism (65) and
+   the conjunction fallacy (128)**, each from a different experiment.
+   Anchoring, framing and confirmation are validated on synthetic data only;
+   recency is population-level only.
 2. **Framing requires equivalence verification.** The operationalization
    assumes the experimenter ensured objective equivalence between frames.
 3. **Confirmation bias is limited to belief-update asymmetry.**

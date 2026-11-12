@@ -24,7 +24,11 @@ Biasformer/
 │   ├── bias_heads.py          ← PyTorch prediction heads (requires torch)
 │   ├── bias_losses.py         ← masked losses (requires torch)
 │   ├── bias_metrics.py        ← sklearn/scipy evaluation metrics (no torch required)
-│   ├── psych101_overconfidence.py ← REAL-data overconfidence labels (Jansen et al. 2021)
+│   ├── bias_registry.py       ← bias library: status, measurement, 0–4 meaning, forbidden inputs, feasibility matrix
+│   ├── psych101_overconfidence.py ← REAL overconfidence labels (Jansen et al. 2021)
+│   ├── psych101_asymmetric_learning.py ← REAL optimism labels (Lefebvre et al. 2017; RL fit)
+│   ├── psych101_conjunction.py ← REAL conjunction/disjunction-fallacy labels (Zhu et al. 2020)
+│   ├── psych101_recency.py    ← recency in decisions from experience (population level only)
 │   └── training.py            ← seeding, masked targets, train/val loop, checkpoints (torch)
 ├── scripts/
 │   ├── build_bias_labels.py   ← generic per-trial labeling pipeline
@@ -32,14 +36,15 @@ Biasformer/
 │   ├── evaluate_bias.py       ← standalone evaluation and reporting
 │   ├── download_real_data.py  ← Psych-101 + OSF files, SHA-256 verified
 │   ├── audit_psych101.py      ← keyword screen of all Psych-101 experiments
-│   ├── build_real_bias_dataset.py ← real-data labels, provenance, splits, leakage check
-│   └── train_real_bias.py     ← real-data baseline training + evaluation
+│   ├── build_real_bias_dataset.py ← overconfidence labels, provenance, splits, leakage check
+│   ├── build_expanded_bias_dataset.py ← optimism, conjunction, recency + combined label table
+│   └── train_real_bias.py     ← bias-specific real-data baselines (with sample-size/leakage gates)
 ├── data/
 │   ├── sample/
 │   │   └── synthetic_trials.csv   ← clearly-labeled synthetic demo data
 │   ├── psych101/              ← downloaded Psych-101 (gitignored)
 │   └── external/              ← downloaded OSF files (gitignored)
-├── tests/                     ← 190 tests (see "Running tests")
+├── tests/                     ← 216 tests (see "Running tests")
 ├── docs/
 │   └── person4_bias_module.md ← full methodology and integration guide
 ├── reports/person4/           ← Person 4 audit, methodology, results, test log
@@ -165,13 +170,19 @@ This generic per-trial path correctly reports **all biases as unassessable**
 for Person 1's per-trial rows. Real overconfidence labels come from the
 participant-level pipeline below.
 
-### On real Psych-101 data (participant-level overconfidence)
+### On real Psych-101 data (participant-level labels)
 
 ```bash
-python scripts/download_real_data.py        # Psych-101 (859 MB) + OSF files, SHA-256 verified
-python scripts/build_real_bias_dataset.py   # -> output/real_bias/ (labels, provenance, splits)
-python scripts/train_real_bias.py           # -> output/real_bias/training/ (5 seeds, ~1 min on CPU)
+python scripts/download_real_data.py          # Psych-101 (859 MB) + OSF files, SHA-256 verified
+python scripts/build_real_bias_dataset.py     # overconfidence -> output/real_bias/
+python scripts/build_expanded_bias_dataset.py # optimism, conjunction fallacy, recency, combined table (~6 min)
+python scripts/train_real_bias.py             # bias-specific baselines -> output/real_bias/training/ (~1 min)
 ```
+
+The combined label table `output/real_bias/bias_labels_all.parquet` has one
+row per participant, with `bias_<b>` / `bias_<b>_intensity` for all six
+`EXTENDED_BIAS_NAMES` (NaN = not measured / unassessable) and Person 1's
+`split`.
 
 ### Standalone evaluation
 
@@ -197,7 +208,7 @@ python -m pytest tests/ -v --tb=short
 **Latest test results (verified 2026-11-12, `python -m pytest tests/ -q`):**
 
 ```
-190 passed, 7 warnings in ~8s
+216 passed, 7 warnings in ~15s
 ```
 
 Full log: `reports/person4/test_results.txt` (torch 2.14.1+cpu installed).
@@ -255,35 +266,45 @@ The main structured dataset columns:
 
 ## Real-data bias assessment
 
-All 76 experiment files in the public Psych-101 `prompts_training.jsonl`
-were audited (`reports/person4/real_dataset_audit.md`).
+Nineteen candidate biases were assessed against all 76 experiment files in
+the public Psych-101 `prompts_training.jsonl`
+(`reports/person4/bias_feasibility_matrix.csv`). A bias gets real labels only
+when the design supports the construct **and** the participant-level measure
+is reliable.
 
-| Bias | Real-data status |
-|---|---|
-| **Overconfidence** | **Supported** in `jansen2021dunningkruger/exp1.csv` (3,192 participants, participant level). Post-test estimated score vs. actual score. The actual score comes from the authors' official Qualtrics answer key (OSF er9ms); it reproduces their scores for 3,515/3,515 OSF rows and matches all 3,192 linked Psych-101 participants. |
-| Anchoring | Not supported: no anchor manipulation or anchor-free control in any experiment. |
-| Framing | Not supported: no equivalent-outcome gain/loss frames. The Ruggeri items that look like delay/speed-up framing are deterministic conversion artifacts (100% one-sided responses). |
-| Confirmation | Not supported: no prior-belief + supporting/contradicting-evidence design. |
+| Bias | Status | Experiment(s) | Labeled | Validity / reliability |
+|---|---|---|---|---|
+| **Overconfidence** | real | jansen2021dunningkruger | 3,192 | Official answer key reproduces authors' scores 3,515/3,515; Dunning–Kruger pattern reproduced |
+| **Optimism** (α+ > α−) | real | lefebvre2017behavioural exp1+2 | 65 / 77 | RL fit with perseveration; parameter recovery r = 0.86 |
+| **Conjunction/disjunction fallacy** | real | zhu2020bayesian exp1+2 | 128 | Repetition reliability 0.82 |
+| Recency | population only | wulff2018sampling | – | P(follow late samples) = 0.583 [0.574, 0.592]; individual reliability ≤ 0.33, so no labels |
+| Anchoring, framing, confirmation | synthetic only | – | – | No real design (framing look-alikes in ruggeri2022 are deterministic artifacts) |
+| Loss/ambiguity aversion, status quo, sunk cost, hindsight, availability, bandwagon, base-rate neglect, endowment, planning fallacy, choice-supportive | rejected | – | – | Required manipulation absent or not identifiable per participant |
 
-Person 1's per-trial rows remain unassessable under the generic
-`label_trials` path. The transcript has the self-estimates but not the
-correctness, which needs the external answer key. This is handled by
-`biasformer/psych101_overconfidence.py`.
+Methods and evidence: `reports/person4/expanded_bias_methodology.md`.
+Overconfidence audit: `reports/person4/real_dataset_audit.md`.
 
-### Real-data baseline (actually trained, 2026-11-12)
+### Real-data baselines (actually trained, 2026-11-12)
 
-Overconfidence label and 0–4 intensity predicted from the 20 grammar
-answers only (self-reports excluded). Encoder: a small MLP placeholder,
-**not** ModernBERT. Split: Person 1's split function (2,553 / 319 / 320
-participants). Test set:
+Training runs only when a bias has at least 100 labeled participants in both
+the validation and the test split **and** a non-leaky input exists.
+
+- **Overconfidence** qualifies. The input is the 20 grammar answers;
+  self-reports are excluded. The encoder is a small MLP placeholder,
+  **not** ModernBERT. Split: 2,553 / 319 / 320 participants.
+- **Optimism** (val 6 / test 9) and **conjunction fallacy** (12 / 14) are
+  not trained. Their labels are also functions of the whole transcript.
+
+Overconfidence test set:
 
 | Predictor | AUROC | Balanced acc. | Intensity QWK | Intensity MAE |
 |---|---|---|---|---|
 | Majority class / mode | 0.500 | 0.500 | 0.000 | 1.778 |
 | Logistic regression (same features) | 0.708 | 0.594 | 0.424 | 1.200 |
-| MLP + BiasHead (5 seeds, mean ± sd) | 0.720 ± 0.002 | 0.666 ± 0.008 | 0.437 ± 0.011 | 1.089 ± 0.008 |
+| MLP + BiasHead (5 seeds, mean ± sd) | 0.719 ± 0.003 | 0.666 ± 0.009 | 0.440 ± 0.010 | 1.088 ± 0.012 |
 
-Details and caveats: `reports/person4/results_summary.md`.
+Details and caveats: `reports/person4/results_summary.md` and
+`reports/person4/person4_final_implementation_report.md`.
 
 ---
 
@@ -351,8 +372,11 @@ PyTorch prediction heads for integration with an encoder backbone:
 ```python
 from biasformer.bias_heads import BiasHead
 
-# Plug into Person 2's ModernBERT encoder:
-head = BiasHead(hidden_dim=768)  # 768 = ModernBERT-base hidden size
+# Plug into Person 2's ModernBERT encoder (768 = ModernBERT-base hidden size).
+# Default: the original four biases. For all six bias outputs use:
+#   from biasformer.bias_registry import EXTENDED_BIAS_NAMES
+#   head = BiasHead(hidden_dim=768, bias_names=EXTENDED_BIAS_NAMES)   # K = 6 outputs
+head = BiasHead(hidden_dim=768)
 
 # During training:
 # hidden: (batch, 768) pooled encoder output
@@ -375,6 +399,10 @@ preds = head.predict(hidden)
 # preds['int_preds']  – (batch, 4) ordinal intensity 0–4
 # preds['bias_names'] – ['anchoring', 'framing', 'confirmation', 'overconfidence']
 ```
+
+Shapes for K bias outputs are documented in the `bias_heads.py` header
+(`cls_logits (B, K)`, `int_logits (B, K, 4)`, `int_preds (B, K)`). Full
+Person 5 interface: `reports/person4/person4_final_implementation_report.md` §4.
 
 **Integration status:** The heads are unit-tested (shapes, masking, zero
 gradient for unassessable targets, device handling) and were trained on real
@@ -453,9 +481,12 @@ code once Person 3's head is available.
 
 ## Known scientific limitations
 
-1. **Real-data labels exist for overconfidence only** (Jansen et al. 2021,
-   3,192 participants). Anchoring, framing and confirmation are validated on
-   synthetic data only.
+1. **Real-data labels exist for three biases**: overconfidence (3,192
+   participants), optimism (65) and the conjunction fallacy (128), each in a
+   different experiment, so no participant has labels for two biases.
+   Anchoring, framing and confirmation are validated on synthetic data only.
+   Optimism and conjunction samples are too small to train or evaluate
+   held-out models.
 
 2. **Framing requires objective equivalence.** The framing operationalization
    assumes the experimenter verified that gain and loss frames are objectively

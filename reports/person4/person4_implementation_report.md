@@ -1,5 +1,9 @@
 # Person 4 implementation report: cognitive-bias identification and intensity
 
+> **Superseded.** This report describes commit `e3dcc27` (overconfidence only).
+> The current state is in `person4_final_implementation_report.md` and
+> `expanded_bias_methodology.md`. Numbers below are kept for history.
+
 **Role:** Person 4, bias classification (4 biases) and bias intensity
 (ordinal 0–4). Integration, ablations and statistical analysis belong to
 Person 5 and are not done here. Person 2's ModernBERT encoder and Person 3's

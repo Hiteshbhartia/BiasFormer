@@ -12,6 +12,9 @@
     "intensity_weight": 1.0,
     "use_pos_weight": true,
     "device": "cpu",
+    "bias_names": [
+      "overconfidence"
+    ],
     "extra": {
       "features": "one-hot of 20 grammar answers (100 dims)",
       "excluded_inputs": "all self-reports, score, labels"

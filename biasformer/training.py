@@ -177,6 +177,9 @@ class TrainConfig:
     intensity_weight: float = 1.0
     use_pos_weight: bool = True
     device: str = "cpu"
+    #: Ordered bias outputs; None → one output per label column, using the
+    #: original four names when there are four columns.
+    bias_names: list[str] | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -254,10 +257,15 @@ def fit(
     t_tr = make_target_tensors(y_train_cls, y_train_int, device)
     t_va = make_target_tensors(y_val_cls, y_val_int, device)
 
+    n_out = np.asarray(y_train_cls).shape[1]
+    if config.bias_names is not None and len(config.bias_names) != n_out:
+        raise ValueError(f"config.bias_names has {len(config.bias_names)} names for {n_out} label columns")
     pos_weight = positive_class_weights(y_train_cls) if config.use_pos_weight else None
     encoder = FeatureEncoder(Xtr.shape[1], config.hidden_dim, config.dropout)
     head = BiasHead(
         hidden_dim=config.hidden_dim,
+        n_biases=n_out,
+        bias_names=config.bias_names,
         cls_dropout=config.dropout,
         int_dropout=config.dropout,
         classification_weight=config.classification_weight,
@@ -309,6 +317,7 @@ def save_checkpoint(model: EncoderWithBiasHead, config: TrainConfig, path: Path,
     torch.save({
         "state_dict": model.state_dict(),
         "config": asdict(config),
+        "head_config": model.head.config(),
         "in_dim": model.encoder.net[0].in_features,
         "extra": extra or {},
     }, path)
@@ -317,11 +326,16 @@ def save_checkpoint(model: EncoderWithBiasHead, config: TrainConfig, path: Path,
 def load_checkpoint(path: Path, map_location: str = "cpu") -> tuple[EncoderWithBiasHead, dict]:
     ckpt = torch.load(path, map_location=map_location, weights_only=False)
     cfg = ckpt["config"]
+    # Checkpoints written before bias_names existed are four-bias models.
+    head_cfg = ckpt.get("head_config") or {"bias_names": cfg.get("bias_names") or
+                                          ["anchoring", "framing", "confirmation", "overconfidence"]}
+    names = head_cfg["bias_names"]
     encoder = FeatureEncoder(ckpt["in_dim"], cfg["hidden_dim"], cfg["dropout"])
     head = BiasHead(hidden_dim=cfg["hidden_dim"], cls_dropout=cfg["dropout"], int_dropout=cfg["dropout"],
                     classification_weight=cfg["classification_weight"],
                     intensity_weight=cfg["intensity_weight"],
-                    pos_weight=torch.ones(4) if cfg["use_pos_weight"] else None)
+                    bias_names=names,
+                    pos_weight=torch.ones(len(names)) if cfg["use_pos_weight"] else None)
     model = EncoderWithBiasHead(encoder, head)
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
