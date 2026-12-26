@@ -1,238 +1,189 @@
 # BiasFormer
 
-BiasFormer is a data-preparation and cognitive-bias labeling pipeline for the
-Psych-101 dataset, designed to turn raw experiment transcripts into structured
-trial-level data, participant histories, and train/validation/test splits
-suitable for behavioral modeling and sequence learning.
+BiasFormer is a data-preparation and cognitive-bias modeling pipeline built on the **Psych-101** corpus (`marcelbinz/Psych-101`). It turns raw behavioral experiment transcripts into structured trial-level tables, ordered participant histories, participant-held-out splits, and scientifically grounded cognitive-bias targets for sequence modeling and representation learning.
 
-This project focuses on a curated subset of seven experiments from the
-Psych-101 corpus, with the data pipeline implemented in `run_pipeline.py` and
-the bias-labeling module implemented in `biasformer/`.
+The repository consists of two main components:
+1. **Data Preparation Pipeline (`run_pipeline.py`)** — ingests raw Psych-101 transcripts, parses `<<choice>>` markers into structured trials, cleans malformed or short sessions, builds participant histories, and generates per-experiment participant-held-out `train` / `val` / `test` splits.
+2. **Cognitive-Bias Module (`biasformer/`)** — implements the canonical **four-bias framework** (`anchoring`, `framing`, `confirmation`, `overconfidence`) with strict schema contracts, real-data and synthetic operationalizations, 0–4 ordinal intensity scales, leakage guards, masked PyTorch prediction heads/losses, and evaluation utilities.
 
 ---
 
-## Repository structure
+## Repository Structure
 
 ```text
-Biasformer/
+BiasFormer/
 ├── README.md
-├── run_pipeline.py            ← Person 1: raw data → structured trials
+├── requirements.txt
+├── run_pipeline.py                      # Raw Psych-101 → structured trials & participant-held-out splits
 ├── biasformer/
 │   ├── __init__.py
-│   ├── bias_labels.py         ← operationalizations → binary labels + provenance
-│   ├── bias_intensity.py      ← continuous measurements → ordinal intensity (0–4)
-│   ├── bias_heads.py          ← PyTorch prediction heads (requires torch)
-│   ├── bias_losses.py         ← masked losses (requires torch)
-│   ├── bias_metrics.py        ← sklearn/scipy evaluation metrics (no torch required)
-│   ├── bias_registry.py       ← bias library: status, measurement, 0–4 meaning, forbidden inputs, feasibility matrix
-│   ├── psych101_overconfidence.py ← REAL overconfidence labels (Jansen et al. 2021)
-│   ├── psych101_confirmation.py # real complete-feedback labels
-│   ├── psych101_anchoring.py # exploratory population analysis
-│   └── training.py            ← seeding, masked targets, train/val loop, checkpoints (torch)
+│   ├── bias_schema.py                   # Immutable canonical 4-bias contract & validation
+│   ├── bias_registry.py                 # Evidence levels, thresholds, forbidden inputs, feasibility metadata
+│   ├── bias_labels.py                   # Operationalizations → binary labels + provenance
+│   ├── bias_intensity.py                # Continuous measurements → 0–4 ordinal intensity targets
+│   ├── bias_observations.py             # Wide/long observation table builders & schema helpers
+│   ├── bias_heads.py                    # PyTorch classification, ordinal & regression heads (requires torch)
+│   ├── bias_losses.py                   # Masked BCE, ordinal, MSE & MAE losses for NaN targets (requires torch)
+│   ├── bias_metrics.py                  # sklearn/scipy classification & ordinal metrics (no torch required)
+│   ├── training.py                      # Seeded train/val loop, early stopping, checkpoints (requires torch)
+│   ├── confirmation_features.py         # Leakage-safe feature extraction for confirmation bias
+│   ├── psych101_anchoring.py            # Exploratory population-level anchoring analysis (Zhu et al. 2020)
+│   ├── psych101_confirmation.py         # Individual complete-feedback RL asymmetry labels (Garcia / Plonsky)
+│   └── psych101_overconfidence.py       # Official-key-validated overconfidence labels (Jansen et al. 2021)
 ├── scripts/
-│   ├── build_bias_labels.py   ← generic per-trial labeling pipeline
-│   ├── run_bias_demo.py       ← end-to-end demo on synthetic data
-│   ├── evaluate_bias.py       ← standalone evaluation and reporting
-│   ├── download_real_data.py  ← Psych-101 + OSF files, SHA-256 verified
-│   ├── audit_psych101.py      ← keyword screen of all Psych-101 experiments
-│   ├── build_real_bias_dataset.py ← overconfidence labels, provenance, splits, leakage check
-│   ├── build_four_bias_dataset.py # unified four-target dataset
-│   └── train_real_bias.py     ← bias-specific real-data baselines (with sample-size/leakage gates)
+│   ├── download_real_data.py            # Downloads Psych-101 + OSF files with SHA-256 verification
+│   ├── audit_psych101.py                # Keyword screen across Psych-101 experiments
+│   ├── build_real_bias_dataset.py       # Overconfidence labels, provenance, splits & leakage checks
+│   ├── build_three_bias_dataset.py      # Anchoring, framing & confirmation evidence builder
+│   ├── build_four_bias_dataset.py       # Unified canonical 4-bias dataset assembler (3,882 participants)
+│   ├── build_expanded_bias_dataset.py   # Legacy alias forwarding to build_four_bias_dataset.py
+│   ├── build_bias_labels.py             # Generic per-trial labeling pipeline
+│   ├── train_real_bias.py               # Real-data baseline training with sample-size & leakage gates
+│   ├── train_three_bias.py              # Separate optional confirmation predictive-training pipeline
+│   ├── evaluate_bias.py                 # Standalone evaluation and reporting
+│   └── run_bias_demo.py                 # End-to-end synthetic data demonstration
 ├── data/
 │   ├── sample/
-│   │   └── synthetic_trials.csv   ← clearly-labeled synthetic demo data
-│   ├── psych101/              ← downloaded Psych-101 (gitignored)
-│   └── external/              ← downloaded OSF files (gitignored)
-├── tests/                     ← four-bias tests (see current test report)
+│   │   └── synthetic_trials.csv         # Clearly labeled synthetic demonstration data
+│   ├── psych101/                        # Downloaded Psych-101 data (gitignored)
+│   └── external/                        # Downloaded OSF files (gitignored)
 ├── docs/
-│   └── person4_bias_module.md ← full methodology and integration guide
-├── reports/person4/           ← Person 4 audit, methodology, results, test log
-└── output/                    ← pipeline outputs (gitignored)
+│   └── person4_bias_module.md           # Full methodology, intensity scales, leakage rules & integration guide
+├── reports/person4/                     # Audits, methodology, evaluation JSONs, test logs & artifacts
+│   └── artifacts/                       # Saved baseline checkpoints & dataset manifests
+├── tests/                               # Unit and integration test suite
+└── output/                              # Pipeline outputs (gitignored; includes experiment_summary.csv)
 ```
 
 ---
 
-## Project goal
+## Setup & Dependencies
 
-- Load the raw Psych-101 dataset
-- Parse experiment transcripts into structured trial-level data
-- Clean malformed rows and short sessions
-- Build ordered participant histories
-- Create per-experiment participant-held-out train/val/test splits
-- Apply scientifically defensible cognitive-bias labels to trials
-- Produce ordinal intensity targets and masked loss targets for model training
-
----
-
-## Dataset source
-
-The pipeline loads the official `marcelbinz/Psych-101` dataset from Hugging Face:
-
-```python
-load_dataset("marcelbinz/Psych-101")["train"]
-```
-
-A local file can also be provided via `DATA_PATH` in `run_pipeline.py`.
-
----
-
-## Setup
-
-### Python version
-
-Python 3.10 or later is required.
-
-### Dependencies
+- **Python:** 3.10 or later
+- **Core dependencies** (`numpy`, `pandas`, `scipy`, `scikit-learn`, `pyarrow`, `torch`, `pytest`):
 
 ```bash
-python -m pip install -r requirements.txt   # pandas, numpy, scipy, scikit-learn, pyarrow, torch, pytest
+python -m pip install -r requirements.txt
 ```
 
-**Parquet dependency:** `pyarrow` is required for reading and writing `.parquet`
-files.  It is used by both `run_pipeline.py` (Person 1) and
-`scripts/build_bias_labels.py` / `scripts/run_bias_demo.py`.  If `pyarrow` is
-not installed, any operation that reads or writes `.parquet` will raise a
-`ModuleNotFoundError`.  `fastparquet` is a supported alternative but is not
-installed in the current environment; `pyarrow` is the tested backend.
-
-Install `pyarrow` with:
-
-```bash
-pip install pyarrow          # currently tested: pyarrow==22.0.0
-```
-
-**PyTorch** is required for `bias_heads.py`, `bias_losses.py`, `training.py`
-and the real-data training script (CPU wheels are sufficient).  The
-labeling, intensity and metric modules run without it; without torch the
-torch-dependent tests are skipped and the demo skips its forward pass.
-
-### Verified environment
-
-| Package      | Tested version |
-|--------------|----------------|
-| Python       | 3.14.2         |
-| pandas       | 2.3.3          |
-| numpy        | 2.4.0          |
-| scipy        | 1.17.1         |
-| scikit-learn | 1.8.0          |
-| pyarrow      | 22.0.0         |
-| pytest       | 9.1.1          |
-| torch        | 2.14.1+cpu     |
+### Notes on Optional / Backend Packages
+- **`pyarrow`**: Required for reading and writing `.parquet` files in `run_pipeline.py`, `scripts/build_bias_labels.py`, and `scripts/run_bias_demo.py`.
+- **`torch`**: Required for `bias_heads.py`, `bias_losses.py`, `training.py`, and `scripts/train_real_bias.py` (CPU wheels are sufficient). The labeling, intensity, registry, and metric modules run without PyTorch.
+- **`datasets`**: Required only for `run_pipeline.py` when loading `marcelbinz/Psych-101` directly from Hugging Face (`pip install datasets`).
 
 ---
 
-## Running the data pipeline (Person 1)
+## 1. Data Preparation Pipeline (`run_pipeline.py`)
+
+`run_pipeline.py` loads `marcelbinz/Psych-101` from Hugging Face (or a local `.jsonl`, `.parquet`, or `.csv` file via `DATA_PATH`) and processes a curated set of seven experiments:
+- `jansen2021dunningkruger/exp1.csv`
+- `peterson2021using/exp1.csv`
+- `wulff2018description/exp1.csv`
+- `wulff2018sampling/exp1.csv`
+- `frey2017risk/exp1.csv`
+- `frey2017cct/exp1.csv`
+- `ruggeri2022globalizability/exp1.csv`
+
+Run the pipeline:
 
 ```bash
 python run_pipeline.py
 ```
 
-This writes:
-- `output/experiment_summary.csv`
-- `output/trials_structured.parquet`
-- `output/participant_histories.jsonl`
-- `output/train.csv`, `output/val.csv`, `output/test.csv`
-- `output/train.parquet`, `output/val.parquet`, `output/test.parquet`
+### Outputs
+- `output/experiment_summary.csv` — participant counts per experiment across Psych-101
+- `output/trials_structured.parquet` — cleaned, trial-level table
+- `output/participant_histories.jsonl` — ordered per-participant trial sequences
+- `output/train.{csv,parquet}`, `output/val.{csv,parquet}`, `output/test.{csv,parquet}` — 80/10/10 participant-held-out splits within each experiment
 
-**Completed run results:**
-- Train: 2,386,547 trials, 14,986 participants
-- Validation: 305,641 trials, 3,353 participants
-- Test: 299,266 trials, 3,312 participants
+**Recorded full run stats:**
+- **Train:** 2,386,547 trials (14,986 participants)
+- **Validation:** 305,641 trials (3,353 participants)
+- **Test:** 299,266 trials (3,312 participants)
 
 ---
 
+## 2. Four-Bias Framework (`biasformer/`)
 
-## Person 4: exactly four biases
+The bias module enforces an immutable canonical target order defined in `biasformer/bias_schema.py`:
 
-Canonical order: **anchoring | framing | confirmation | overconfidence**.
-See [the complete guide](docs/person4_bias_module.md) for evidence, intensity,
-assessability, leakage rules and integration.
+```text
+anchoring  |  framing  |  confirmation  |  overconfidence
+```
 
-| Bias | Real evidence | Participant labels |
-|---|---|---:|
-| Anchoring | Exploratory population association; placebo comparison inconclusive (difference 0.0145, CI [-0.0127, 0.0426], p=0.156); unreliable individual slopes | 0 |
-| Framing | Unsupported: no equivalent gain/loss conditions identified; synthetic demo separate | 0 |
-| Confirmation | Complete-feedback learning-rate asymmetry with separate kappa perseveration; no predictive training run | 462 of 562 |
-| Overconfidence | Official-key-validated score gap; grammar-answer baseline trained | 3,192 |
+### Real-Data Evidence & Assessability
 
-The active dataset has 3,882 participant rows and exactly eight label/intensity
-columns. Unassessable labels remain NaN. Both heads produce four predictions;
-intensity levels remain 0-4. Checkpoints record the canonical four names and
-which tasks were actually trained. Existing valid historical overconfidence
-artifacts are retained; a one-output historical checkpoint is not an active
-four-output model.
+| Bias | Real-Data Level | Evidence & Limitations | Released Participant Labels | Training Status |
+|---|---|---|---:|---|
+| **Anchoring** | `population_only` | Exploratory association in Zhu et al. (2020) `exp1`/`exp2` (128 participants, 19,740 responses). Lag-1 vs. lag-2 placebo difference `0.0145` (95% CI `[-0.0127, 0.0426]`, `p=0.156`); split-half Spearman-Brown `-0.044` (< `0.5`). | `0` | `not_trained` |
+| **Framing** | `unsupported` | No equivalent-outcome gain/loss manipulation identified in Psych-101. Synthetic demonstration kept separate. | `0` | `not_trained` |
+| **Confirmation** | `individual` | Complete-feedback learning-rate asymmetry $A = (\alpha_{\text{CON}} - \alpha_{\text{DIS}}) / (\alpha_{\text{CON}} + \alpha_{\text{DIS}})$ with MAP $\kappa$ perseveration in Garcia `exp1`–`exp4` and Plonsky `exp1` (≥40 feedback trials, LR test $p < .05$). | `462` (of 562) | `not_trained` |
+| **Overconfidence** | `individual` | Jansen et al. (2021) `exp1`: post-test estimated score minus official answer-key score, normalized by 20 (verified against all 3,515 official source rows). | `3,192` | `trained_placeholder_baseline` |
+
+### Key Design Principles
+- **Unassessable ≠ Negative:** Unassessable labels and intensities remain `NaN`. `MaskedBCEWithLogitsLoss`, `MaskedOrdinalLoss`, `MaskedMSELoss`, and `MaskedMAELoss` ignore `NaN` positions via boolean masks so they never contribute gradients.
+- **0–4 Ordinal Intensity Scale:** `0` (none), `1` (weak), `2` (moderate), `3` (strong), `4` (very strong), with fixed a priori cut points per construct. Metrics are always reported per bias and never pooled across constructs.
+- **Strict Leakage Prevention:** Target/evidence tables are never fed to encoders. Overconfidence inputs are restricted to the 20 grammar answers (excluding pre/post self-reports and scores); confirmation inputs exclude feedback trials and fitted parameters; feature imputation and standardization are fitted on training folds only.
+- **Dataset Shape:** The unified four-bias dataset contains **3,882 participant rows** across 8 target columns (`bias_<name>`, `bias_<name>_intensity`) and **3,886 long observations** (including 4 audit-only framing rows with participant ID `*` excluded from training).
+
+### Baseline Results (Seed 42)
+A placeholder MLP encoder trained on the 20 grammar answers for **overconfidence** (`reports/person4/artifacts/bias_head_four_bias_seed42.pt`, `reports/person4/four_bias_real_data_evaluation.json`):
+- **Test set (`n = 320`):** AUROC `0.721`, F1 `0.712`, Accuracy `0.656`, Balanced Accuracy `0.677`, Intensity QWK `0.436`, Intensity MAE `1.097`
+- Other three output slots remain untrained in this baseline run.
+
+---
+
+## Reproducing the Bias Pipeline & Tests
+
+### Synthetic Demo (No external data download required)
 
 ```bash
+python scripts/build_bias_labels.py --synthetic
+python scripts/run_bias_demo.py
+```
+
+### Real-Data Pipeline & Baseline Training
+
+```bash
+python scripts/download_real_data.py
 python scripts/build_real_bias_dataset.py
 python scripts/build_three_bias_dataset.py --workers 8
 python scripts/build_four_bias_dataset.py
 python scripts/train_real_bias.py --seeds 42
-python scripts/build_bias_labels.py --synthetic
-python scripts/run_bias_demo.py
+```
+
+### Running the Test Suite
+
+```bash
 python -m pytest tests/ -v -rs -p no:cacheprovider --basetemp output/pytest_four_bias_final
 ```
 
-Source evidence is reused when available; never feed the target/evidence table
-to the encoder. Confirmation feedback trials and fitted parameters are excluded
-from its predictive features. Overconfidence inputs exclude self-reports and
-scores. Participant splits are preserved from Person 1's split utility.
+Recorded suite result (`reports/person4/four_bias_test_results.txt`): **233 passed, 0 skipped**.
 
-The seed-42 four-output overconfidence baseline has test AUROC 0.721 and intensity
-QWK 0.436 (n=320). Its MLP encoder is a placeholder. Other output slots are
-untrained. See `reports/person4/four_bias_real_data_evaluation.json` and
-`reports/person4/artifacts/bias_head_four_bias_seed42.pt`.
+---
 
-Current full-suite results are in `reports/person4/four_bias_test_results.txt`.
-Historical test records are scope-filtered and explicitly marked; their full
-original versions remain in Git history. Raw data and other team contributions
-are unchanged. This code does not perform Person 5's joint integration.
+## Encoder & Multi-Task Integration
 
-## Integration with Person 2 (ModernBERT encoder)
-
-**Defined interface** (not yet connected):
+`BiasHead` in `biasformer/bias_heads.py` is encoder-agnostic and accepts any pooled `(batch, hidden_dim)` tensor (e.g., from a shared **ModernBERT** encoder) alongside a feedback/RL head:
 
 ```python
 from biasformer.bias_heads import BiasHead
+from biasformer.bias_schema import BIAS_NAMES
+from biasformer.training import make_target_tensors
 
-# Assumes Person 2 provides:
-#   encoder.config.hidden_size  (e.g. 768 for ModernBERT-base)
-#   encoder(input_ids, attention_mask) → pooled (batch, hidden_size) tensor
-
-bias_head = BiasHead(hidden_dim=encoder.config.hidden_size)
-hidden = encoder(input_ids, attention_mask)  # (batch, hidden_dim) pooled
-outputs = bias_head(hidden)
-losses  = bias_head.compute_loss(outputs, targets)
+head = BiasHead(hidden_dim=768, bias_names=list(BIAS_NAMES))
+outputs = head(pooled_encoder_output)       # cls_logits (B, 4), int_logits (B, 4, 4)
+losses = head.compute_loss(
+    outputs,
+    make_target_tensors(y_cls, y_int),
+)
+predictions = head.predict(pooled_encoder_output)
 ```
 
-The `BiasHead` is designed to share the encoder backbone with Person 3's
-feedback-learning head.  Both heads receive the same pooled representation and
-add their own linear projections; no code changes are required to co-train.
-
-**Implemented:** `biasformer/training.py` (seeded training/validation loop,
-early stopping, checkpoints) for any encoder returning `(batch, hidden_dim)`.
-**Not implemented (Person 5):** joint training with ModernBERT and the
-feedback head.
+For full methodology, intensity cut points, leakage rules, and integration details, see [`docs/person4_bias_module.md`](docs/person4_bias_module.md).
 
 ---
-
-## Integration with Person 3 (RL / feedback head)
-
-Two options exist:
-
-1. **Shared representation:** Both heads use the same ModernBERT pooled output.
-   No code change needed; losses are summed with configurable weights.
-
-2. **Bias-conditioned RL:** Bias probability estimates from `BiasHead` can be
-   fed into Person 3's head as soft constraints.
-
-**What is NOT yet implemented:** the bias-conditioned RL path.  Option 1 (shared
-representation) follows directly from `BiasHead` and requires no additional
-code once Person 3's head is available.
-
----
-
 
 ## License
 
-This project is intended for research and academic use as part of the
-BiasFormer pipeline works fine after this
+Intended for research and academic use.
